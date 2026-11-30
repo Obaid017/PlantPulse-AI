@@ -2,10 +2,10 @@ import homeCopy from './home';
 
 export default {
   en: {
-    title: homeCopy.learn,
+    title: homeCopy.en.learn,
     description: 'Short guides for a healthy groundnut crop',
-    videoTitle: homeCopy.videoTitle,
-    videoPlaceholder: homeCopy.videoDescription,
+    videoTitle: homeCopy.en.videoTitle,
+    videoPlaceholder: homeCopy.en.videoDescription,
     photoTips: 'Tips for a clear photo',
     photoTipsHint: 'Shows written tips while the video is pending.',
     tips: [

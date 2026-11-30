@@ -1,16 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
 import HistoryScanCard from '../components/HistoryScanCard';
-import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import MainHeader, { getFirstName } from '../components/MainHeader';
 import { useAuth } from '../context/AuthContext';
 import { SEVERITY_LEVELS } from '../data/severityRules';
-import { languageKey } from '../locales/language';
+import { useLanguage } from '../context/LanguageContext';
 import translations from '../locales/history';
 import reportTranslations from '../locales/report';
 import { getHistoryPage } from '../services/scanHistoryService';
@@ -27,16 +25,6 @@ const palette = {
 };
 const filters = ['All', ...SEVERITY_LEVELS];
 const pageSize = 24;
-
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
 
 function ListMessage({ icon, title, description, action, onPress, fonts, localizedLine }) {
   return (
@@ -58,26 +46,10 @@ function ListMessage({ icon, title, description, action, onPress, fonts, localiz
 export default function HistoryScreen({ navigation }) {
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const englishFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const { language, urdu, fonts } = useLanguage();
   const [filter, setFilter] = useState('All');
   const [feed, setFeed] = useState(null);
   const request = useRef(null);
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (language) navigation.setOptions({ tabBarLabel: translations[language].title });
-  }, [language, navigation]);
 
   const loadPage = useCallback(async (previous = null) => {
     if (!userId || (previous && request.current)) return;
@@ -124,14 +96,10 @@ export default function HistoryScreen({ navigation }) {
     return () => { request.current = null; };
   }, [loadPage]));
 
-  if (!language) return <View style={styles.screen} />;
-
   const copy = translations[language];
   const reportCopy = reportTranslations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
   const localizedLine = urdu && styles.urduLine;
-  const firstName = getFirstName(session?.user);
+  const firstName = getFirstName(session?.user, language);
   const currentFeed = feed?.userId === userId && feed?.filter === filter ? feed : null;
   const scans = currentFeed?.scans ?? [];
   const initialLoading = Boolean(userId) && (!currentFeed || (!currentFeed.loaded && currentFeed.loading === 'first'));
@@ -159,7 +127,7 @@ export default function HistoryScreen({ navigation }) {
 
   return (
     <View style={[styles.screen, urdu && styles.rtl]}>
-      <MainHeader firstName={firstName} fonts={fonts} navigation={navigation} />
+      <MainHeader firstName={firstName} navigation={navigation} />
       <FlatList
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -208,8 +176,6 @@ export default function HistoryScreen({ navigation }) {
           <View style={[styles.column, styles.item]}>
             <HistoryScanCard
               scan={item}
-              language={language}
-              fonts={fonts}
               imageRevision={currentFeed?.revision}
               onPress={() => navigation.getParent()?.navigate('SavedScanDetail', { scanId: item.id })}
             />
@@ -267,6 +233,6 @@ const styles = StyleSheet.create({
   messageDescription: { color: palette.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
   messageAction: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
   actionText: { color: palette.green, fontSize: 15, lineHeight: 22, fontWeight: '700', textAlign: 'center' },
-  urduTitle: { lineHeight: 45, letterSpacing: 0 },
-  urduLine: { lineHeight: 31 },
+  urduTitle: { lineHeight: 45, letterSpacing: 0, writingDirection: 'rtl' },
+  urduLine: { lineHeight: 31, writingDirection: 'rtl' },
 });

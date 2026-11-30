@@ -1,6 +1,6 @@
-export default {
+const en = {
   farmer: 'Farmer',
-  greeting: (name) => `Hello, ${name}`,
+  greeting: 'Hello, ',
   introduction: 'Check your groundnut leaves early to protect your crop.',
   checkHeading: 'Check a leaf',
   checkDescription: 'Take a photo of one groundnut leaf to find disease early.',
@@ -21,3 +21,29 @@ export default {
   videoDescription: 'Video · sample placeholder',
   openProfile: (name) => `Open profile for ${name}`,
 };
+
+const ur = {
+  farmer: 'کسان',
+  greeting: 'سلام، ',
+  introduction: 'اپنی فصل کی حفاظت کے لیے مونگ پھلی کے پتے وقت پر چیک کریں۔',
+  checkHeading: 'پتا چیک کریں',
+  checkDescription: 'بیماری کا جلد پتا لگانے کے لیے مونگ پھلی کے ایک پتے کی تصویر لیں۔',
+  checkLeaf: 'پتا چیک کریں',
+  recentChecks: 'حالیہ جانچ',
+  viewAll: 'سب دیکھیں',
+  viewAllChecks: 'تمام حالیہ جانچیں دیکھیں',
+  noChecks: 'ابھی کوئی جانچ نہیں',
+  noChecksDescription: 'آپ کے پتوں کی محفوظ جانچ یہاں نظر آئے گی۔',
+  loadError: 'حالیہ جانچ لوڈ نہیں ہو سکی۔',
+  retry: 'دوبارہ کوشش کریں',
+  tip: 'مشورہ',
+  tipDescription: 'پتے باقاعدگی سے دیکھیں، خاص طور پر بارش کے بعد، تاکہ مسائل کا جلد پتا چل سکے۔',
+  learn: 'سیکھیں',
+  seeAll: 'سب دیکھیں',
+  seeAllGuides: 'تمام رہنما ہدایات دیکھیں',
+  videoTitle: 'پتے کی صاف تصویر کیسے لیں',
+  videoDescription: 'ویڈیو ابھی دستیاب نہیں',
+  openProfile: (name) => `${name} کا پروفائل کھولیں`,
+};
+
+export default { en, ur };

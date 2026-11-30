@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SEVERITY_LEVELS } from '../data/severityRules';
+import { useLanguage } from '../context/LanguageContext';
 import translations from '../locales/history';
 import reportTranslations from '../locales/report';
 import { getSavedScanImageUrl } from '../services/scanSaveService';
@@ -31,10 +32,10 @@ function formatScanDate(value, locale, copy) {
   });
 }
 
-export default function HistoryScanCard({ scan, onPress, language, fonts, imageRevision }) {
+export default function HistoryScanCard({ scan, onPress, imageRevision }) {
+  const { language, fonts, englishFonts, urdu } = useLanguage();
   const copy = translations[language];
   const reportCopy = reportTranslations[language];
-  const urdu = language === 'ur';
   const locale = urdu ? 'ur-PK' : 'en-GB';
   const localizedLine = urdu && styles.urduLine;
 
@@ -43,7 +44,8 @@ export default function HistoryScanCard({ scan, onPress, language, fonts, imageR
   const level = SEVERITY_LEVELS.find((item) => item.toLowerCase() === severity);
   const badge = healthy ? copy.healthyBadge : reportCopy.levels[level] ?? copy.unknownSeverity;
   const badgeStyle = badgeColors[healthy ? 'healthy' : level ?? 'unknown'];
-  const title = healthy ? reportCopy.healthy : scan.disease_name || reportCopy.uncertain;
+  const namedDisease = !healthy && Boolean(scan.disease_name);
+  const title = namedDisease ? scan.disease_name : (healthy ? reportCopy.healthy : reportCopy.uncertain);
   const date = formatScanDate(scan.created_at, locale, copy);
   const percent = scan.severity_percent == null || scan.severity_percent === '' ? null : Number(scan.severity_percent);
   const affected = Number.isFinite(percent) && percent >= 0 && percent <= 100
@@ -87,7 +89,10 @@ export default function HistoryScanCard({ scan, onPress, language, fonts, imageR
       </View>
       <View style={styles.copy}>
         <View style={styles.heading}>
-          <Text style={[styles.title, fonts.extraBold, localizedLine]} numberOfLines={2}>{title}</Text>
+          <Text style={[
+            styles.title, namedDisease ? englishFonts.extraBold : fonts.extraBold,
+            urdu && (namedDisease ? styles.latinName : styles.urduLine),
+          ]} numberOfLines={2}>{title}</Text>
           <Text style={[styles.date, fonts.bold, localizedLine]}>{date}</Text>
         </View>
         <View style={styles.details}>
@@ -126,5 +131,6 @@ const styles = StyleSheet.create({
   badge: { borderRadius: 12, paddingHorizontal: 10, minHeight: 22, justifyContent: 'center' },
   badgeText: { fontSize: 13, fontWeight: '800', lineHeight: 18, includeFontPadding: false },
   detail: { flexShrink: 1, color: '#4A5C50', fontSize: 14, lineHeight: 19, includeFontPadding: false },
-  urduLine: { lineHeight: 29 },
+  urduLine: { lineHeight: 32, writingDirection: 'rtl' },
+  latinName: { textAlign: 'right', writingDirection: 'ltr' },
 });

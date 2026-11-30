@@ -2,10 +2,11 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import MainHeader, { getFirstName } from '../components/MainHeader';
 import RecentScanCard from '../components/RecentScanCard';
+import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import copy from '../locales/home';
+import translations from '../locales/home';
 import { getScanHistory } from '../services/scanHistoryService';
 
 const palette = {
@@ -25,12 +26,12 @@ const palette = {
 
 const recentScanLimit = 3;
 
-function SectionHeading({ title, action, actionLabel, onPress, fonts }) {
+function SectionHeading({ title, action, actionLabel, onPress, fonts, urdu }) {
   return (
     <View style={styles.sectionHeading}>
-      <Text accessibilityRole="header" style={[styles.sectionTitle, fonts.extraBold]}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, fonts.extraBold, urdu && styles.urduBody]}>{title}</Text>
       <Pressable accessibilityRole="link" accessibilityLabel={actionLabel} onPress={onPress} style={styles.sectionAction}>
-        <Text style={[styles.link, fonts.bold]}>{action}</Text>
+        <Text style={[styles.link, fonts.bold, urdu && styles.urduBody]}>{action}</Text>
       </Pressable>
     </View>
   );
@@ -39,8 +40,10 @@ function SectionHeading({ title, action, actionLabel, onPress, fonts }) {
 export default function HomeScreen({ navigation }) {
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const firstName = getFirstName(session?.user);
-  const fonts = useMainFonts();
+  const { language, fonts, urdu, englishFonts } = useLanguage();
+  const copy = translations[language];
+  const firstName = getFirstName(session?.user, language);
+  const nameFont = urdu && !/\p{Script=Arabic}/u.test(firstName) ? englishFonts.extraBold : fonts.extraBold;
   const [scanState, setScanState] = useState(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -66,17 +69,19 @@ export default function HomeScreen({ navigation }) {
   }
 
   return (
-    <View style={styles.screen}>
-      <MainHeader firstName={firstName} fonts={fonts} navigation={navigation} />
+    <View style={[styles.screen, { direction: urdu ? 'rtl' : 'ltr' }]}>
+      <MainHeader firstName={firstName} navigation={navigation} />
 
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.column, styles.content]}>
-        <Text accessibilityRole="header" style={[styles.greeting, fonts.extraBold]}>{copy.greeting(firstName)}</Text>
-        <Text style={[styles.introduction, fonts.regular]}>{copy.introduction}</Text>
+        <Text accessibilityRole="header" style={[styles.greeting, fonts.extraBold, urdu && styles.urduHeading]}>
+          {copy.greeting}<Text style={nameFont}>{firstName}</Text>
+        </Text>
+        <Text style={[styles.introduction, fonts.regular, urdu && styles.urduBody]}>{copy.introduction}</Text>
 
         <View style={styles.hero}>
           <View pointerEvents="none" style={styles.heroCircle} />
-          <Text accessibilityRole="header" style={[styles.heroTitle, fonts.extraBold]}>{copy.checkHeading}</Text>
-          <Text style={[styles.heroDescription, fonts.regular]}>{copy.checkDescription}</Text>
+          <Text accessibilityRole="header" style={[styles.heroTitle, fonts.extraBold, urdu && styles.urduHeading]}>{copy.checkHeading}</Text>
+          <Text style={[styles.heroDescription, fonts.regular, urdu && styles.urduBody]}>{copy.checkDescription}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.checkLeaf}
@@ -84,7 +89,7 @@ export default function HomeScreen({ navigation }) {
             style={({ pressed }) => [styles.checkButton, pressed && styles.pressed]}
           >
             <Ionicons name="camera-outline" size={22} color={palette.green} />
-            <Text style={[styles.checkButtonText, fonts.extraBold]}>{copy.checkLeaf}</Text>
+            <Text style={[styles.checkButtonText, fonts.extraBold, urdu && styles.urduHeading]}>{copy.checkLeaf}</Text>
           </Pressable>
         </View>
 
@@ -94,18 +99,19 @@ export default function HomeScreen({ navigation }) {
           actionLabel={copy.viewAllChecks}
           onPress={() => navigation.navigate('History')}
           fonts={fonts}
+          urdu={urdu}
         />
         {loading ? (
           <ActivityIndicator color={palette.green} style={styles.loading} />
         ) : currentScans?.status === 'error' ? (
           <View style={[styles.card, styles.errorCard]}>
-            <Text style={[styles.cardTitle, fonts.bold]}>{copy.loadError}</Text>
+            <Text style={[styles.cardTitle, fonts.bold, urdu && styles.urduBody]}>{copy.loadError}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setLoadAttempt((attempt) => attempt + 1)}
               style={styles.sectionAction}
             >
-              <Text style={[styles.link, fonts.bold]}>{copy.retry}</Text>
+              <Text style={[styles.link, fonts.bold, urdu && styles.urduBody]}>{copy.retry}</Text>
             </Pressable>
           </View>
         ) : currentScans?.scans?.length ? (
@@ -118,15 +124,15 @@ export default function HomeScreen({ navigation }) {
               <Ionicons name="leaf" size={22} color={palette.green} />
             </View>
             <View style={styles.cardCopy}>
-              <Text style={[styles.cardTitle, fonts.bold]}>{copy.noChecks}</Text>
-              <Text style={[styles.emptyDescription, fonts.regular]}>{copy.noChecksDescription}</Text>
+              <Text style={[styles.cardTitle, fonts.bold, urdu && styles.urduBody]}>{copy.noChecks}</Text>
+              <Text style={[styles.emptyDescription, fonts.regular, urdu && styles.urduBody]}>{copy.noChecksDescription}</Text>
             </View>
           </View>
         )}
 
         <View style={styles.tip}>
-          <Text style={[styles.tipTitle, fonts.extraBold]}>{copy.tip}</Text>
-          <Text style={[styles.tipDescription, fonts.regular]}>{copy.tipDescription}</Text>
+          <Text style={[styles.tipTitle, fonts.extraBold, urdu && styles.urduBody]}>{copy.tip}</Text>
+          <Text style={[styles.tipDescription, fonts.regular, urdu && styles.urduBody]}>{copy.tipDescription}</Text>
         </View>
 
         <SectionHeading
@@ -135,6 +141,7 @@ export default function HomeScreen({ navigation }) {
           actionLabel={copy.seeAllGuides}
           onPress={() => navigation.navigate('Learn')}
           fonts={fonts}
+          urdu={urdu}
         />
         <View style={[styles.card, styles.videoCard]}>
           <View style={styles.thumbnail}>
@@ -143,8 +150,8 @@ export default function HomeScreen({ navigation }) {
             </View>
           </View>
           <View style={styles.cardCopy}>
-            <Text style={[styles.cardTitle, fonts.bold]}>{copy.videoTitle}</Text>
-            <Text style={[styles.videoDescription, fonts.regular]}>{copy.videoDescription}</Text>
+            <Text style={[styles.cardTitle, fonts.bold, urdu && styles.urduBody]}>{copy.videoTitle}</Text>
+            <Text style={[styles.videoDescription, fonts.regular, urdu && styles.urduBody]}>{copy.videoDescription}</Text>
           </View>
         </View>
       </ScrollView>
@@ -153,6 +160,8 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  urduBody: { lineHeight: 32, writingDirection: 'rtl', letterSpacing: 0 },
+  urduHeading: { lineHeight: 46, writingDirection: 'rtl', letterSpacing: 0 },
   screen: { flex: 1, backgroundColor: palette.background },
   scroll: { flex: 1 },
   column: { width: '100%', maxWidth: 580, alignSelf: 'center' },

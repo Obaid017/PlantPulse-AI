@@ -1,23 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
-import AuthScreen, { AuthField, authColors, authStyles, useAuthFonts } from '../components/AuthScreen';
+import AuthScreen, { AuthField, authColors, authStyles } from '../components/AuthScreen';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import authCopy from '../locales/auth';
 import translations from '../locales/forgotPassword';
-import { languageKey } from '../locales/language';
+import { useLanguage } from '../context/LanguageContext';
 import { recoveryErrorMessage, sendPasswordReset } from '../services/passwordRecovery';
-
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduRegular = { fontFamily: 'NastaliqRegular', fontWeight: 'normal' };
-const urduBold = { fontFamily: 'NastaliqBold', fontWeight: 'normal' };
-const urduFonts = { regular: urduRegular, semibold: urduBold, bold: urduBold, extraBold: urduBold };
 
 const requestErrorKeys = new Map([
   [translations.en.invalidEmail, 'invalidEmail'],
@@ -27,9 +17,7 @@ const requestErrorKeys = new Map([
 
 export default function ForgotPasswordScreen({ navigation, route }) {
   const { recovery, session, leaveRecovery } = useAuth();
-  const englishFonts = useAuthFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const { language, urdu: rtl, fonts } = useLanguage();
   const [email, setEmail] = useState(route.params?.email || '');
   const [touched, setTouched] = useState(false);
   const [sent, setSent] = useState(false);
@@ -37,21 +25,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   const [requestError, setRequestError] = useState(null);
   const submitLocked = useRef(false);
 
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
-
-  if (!language) return <View style={styles.loading} />;
-
   const copy = translations[language];
-  const rtl = language === 'ur';
-  const fonts = rtl ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
   const address = email.trim().toLowerCase();
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
   const validationError = address ? copy.invalidEmail : copy.requiredEmail;
@@ -94,7 +68,6 @@ export default function ForgotPasswordScreen({ navigation, route }) {
       description={sent ? copy.successDescription : copy.description}
       titleStyle={styles.title}
       fonts={fonts}
-      rtl={rtl}
       onBack={returnToAuth}
       backLabel={copy.back}
       footerLabel={sent ? null : backLabel}
@@ -131,8 +104,6 @@ export default function ForgotPasswordScreen({ navigation, route }) {
             returnKeyType="send"
             onSubmitEditing={handleSend}
             fonts={fonts}
-            rtl={rtl}
-            inputStyle={rtl && englishFonts.regular}
           />
           <PrimaryButton
             title={copy.send}
@@ -161,7 +132,6 @@ export default function ForgotPasswordScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: authColors.mint },
   title: { fontSize: 28, lineHeight: 36, letterSpacing: -0.65 },
   sendButton: { marginTop: 20 },
   stepsCard: { marginTop: 27, marginBottom: 14, padding: 18, gap: 13, borderRadius: 20, backgroundColor: '#F4F8F5' },
@@ -180,6 +150,6 @@ const styles = StyleSheet.create({
   },
   confirmationHelp: { color: authColors.muted, fontSize: 16, lineHeight: 23, textAlign: 'center' },
   confirmButton: { alignSelf: 'stretch' },
-  urduText: { lineHeight: 32 },
+  urduText: { lineHeight: 32, writingDirection: 'rtl' },
   urduNumber: { lineHeight: 26 },
 });

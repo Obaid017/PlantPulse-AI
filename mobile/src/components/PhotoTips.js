@@ -31,5 +31,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'baseline', gap: 7 },
   body: { color: '#4A5C50', fontSize: 14, lineHeight: 20 },
   tip: { flex: 1 },
-  urduLine: { lineHeight: 30 },
+  urduLine: { lineHeight: 30, writingDirection: 'rtl' },
 });

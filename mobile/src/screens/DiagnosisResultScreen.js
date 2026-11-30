@@ -1,11 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Share, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMainFonts } from '../components/MainHeader';
-import { languageKey } from '../locales/language';
+import { useLanguage } from '../context/LanguageContext';
 import translations from '../locales/report';
 
 const palette = {
@@ -27,16 +24,6 @@ const levels = [
   { name: 'Moderate', segment: '#F5A524', fill: '#FFF0CD', text: '#794E00' },
   { name: 'Severe', segment: '#E9604D', fill: '#FCE5E1', text: '#A33224' },
 ];
-
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular', fontWeight: 'normal' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
 
 function readPercent(value) {
   if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
@@ -139,25 +126,9 @@ export default function DiagnosisResultScreen({
   report, savedId, saveFailed, fromHistory, loading, onRetry, onBack, onCheckAnother, onViewTreatment,
 }) {
   const insets = useSafeAreaInsets();
-  const englishFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
-
-  if (!language) return <View style={styles.screen} />;
+  const { language, urdu, fonts, englishFonts } = useLanguage();
 
   const copy = translations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
   const direction = urdu && styles.rtl;
   const severity = readPercent(report?.severity_percent);
   const confidence = readPercent(report?.confidence);
@@ -173,6 +144,7 @@ export default function DiagnosisResultScreen({
   const lowConfidence = confidence !== null && confidence < 75;
   const usable = !lowConfidence && (healthy || validDisease);
   const diseaseName = healthy ? copy.healthy : report?.disease_name || copy.uncertain;
+  const namedDisease = !healthy && Boolean(report?.disease_name);
 
   async function shareReport() {
     const details = [
@@ -230,7 +202,10 @@ export default function DiagnosisResultScreen({
             )}
             <View style={[styles.card, styles.detailsCard]}>
               <Text style={[styles.eyebrow, fonts.bold, urdu && styles.urduBody]}>{healthy ? copy.noDisease : copy.detected}</Text>
-              <Text style={[styles.disease, fonts.extraBold, urdu && styles.urduTitle]}>{diseaseName}</Text>
+              <Text style={[
+                styles.disease, namedDisease ? englishFonts.extraBold : fonts.extraBold,
+                urdu && (namedDisease ? styles.latinName : styles.urduTitle),
+              ]}>{diseaseName}</Text>
               {confidence !== null ? (
                 <View
                   accessible
@@ -308,6 +283,7 @@ export default function DiagnosisResultScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
   rtl: { direction: 'rtl' },
+  latinName: { textAlign: 'right', writingDirection: 'ltr' },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   header: { paddingBottom: 10, backgroundColor: palette.white, borderBottomWidth: 1, borderBottomColor: palette.border },
   headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 10 },
@@ -390,7 +366,7 @@ const styles = StyleSheet.create({
     textAlign: 'center', flexShrink: 1, includeFontPadding: false,
   },
   pressed: { opacity: 0.8 },
-  urduBody: { lineHeight: 31 },
-  urduTitle: { lineHeight: 47, letterSpacing: 0 },
+  urduBody: { lineHeight: 31, writingDirection: 'rtl' },
+  urduTitle: { lineHeight: 47, letterSpacing: 0, writingDirection: 'rtl' },
   urduNumber: { lineHeight: 55 },
 });

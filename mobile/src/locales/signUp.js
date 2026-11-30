@@ -1,4 +1,4 @@
-export default {
+const en = {
   title: 'Create your account',
   name: 'Full name',
   namePlaceholder: 'Your name',
@@ -21,3 +21,29 @@ export default {
   confirmationSent: 'If this email can be registered, a verification link will be sent. If you already have an account, please sign in.',
   ok: 'OK',
 };
+
+const ur = {
+  title: 'اپنا اکاؤنٹ بنائیں',
+  name: 'پورا نام',
+  namePlaceholder: 'آپ کا نام',
+  passwordPlaceholder: 'پاس ورڈ بنائیں',
+  lengthRequirement: 'کم  از کم 8 حروف  ',
+  compositionRequirement: 'ایک حرف اور ایک عدد شامل ہو',
+  requirementMet: 'شرط پوری ہو گئی',
+  requirementUnmet: 'شرط ابھی پوری نہیں ہوئی',
+  alreadyHaveAccount: 'کیا آپ کا اکاؤنٹ پہلے سے ہے؟',
+  requiredName: 'اپنا پورا نام درج کریں۔',
+  requiredEmail: 'اپنا ای میل پتہ درج کریں۔',
+  invalidEmail: 'درست ای میل پتہ درج کریں۔',
+  existingAccount: 'اس ای میل سے اکاؤنٹ پہلے سے موجود ہے۔ آگے بڑھنے کے لیے سائن اِن کریں۔',
+  requiredPassword: 'پاس ورڈ درج کریں۔',
+  invalidPassword: 'نیچے دی گئی دونوں شرائط پوری کریں۔',
+  weakPassword: 'زیادہ مضبوط پاس ورڈ منتخب کریں۔',
+  tooManyAttempts: 'بہت زیادہ کوششیں ہو چکی ہیں۔ بعد میں دوبارہ کوشش کریں۔',
+  signUpFailed: 'اکاؤنٹ نہیں بن سکا۔ معلومات چیک کریں اور دوبارہ کوشش کریں۔',
+  checkEmail: 'اپنی ای میل دیکھیں',
+  confirmationSent: 'اگر اس ای میل سے اکاؤنٹ بن سکتا ہے تو تصدیقی لنک بھیجا جائے گا۔ اگر اکاؤنٹ پہلے سے موجود ہے تو سائن اِن کریں۔',
+  ok: 'ٹھیک ہے',
+};
+
+export default { en, ur };

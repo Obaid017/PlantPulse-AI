@@ -1,13 +1,14 @@
 import React, { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AuthScreen, { AuthField, AuthPasswordField, authColors, authStyles, useAuthFonts } from '../components/AuthScreen';
+import AuthScreen, { AuthField, AuthPasswordField, authColors, authStyles } from '../components/AuthScreen';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
-import authCopy from '../locales/auth';
-import copy from '../locales/signUp';
+import { useLanguage } from '../context/LanguageContext';
+import { authTranslations } from '../locales/auth';
+import translations from '../locales/signUp';
 
-function signUpError(error) {
+function signUpError(error, copy) {
   switch (error?.code) {
     case 'email_exists':
     case 'user_already_exists':
@@ -24,24 +25,26 @@ function signUpError(error) {
   }
 }
 
-function PasswordRequirement({ met, label, font }) {
+function PasswordRequirement({ met, label, status, font, urdu }) {
   return (
     <View
       accessible
-      accessibilityLabel={[label, met ? copy.requirementMet : copy.requirementUnmet].join('. ')}
-      style={styles.requirement}
+      accessibilityLabel={`${label}. ${status}`}
+      style={[styles.requirement, urdu && styles.urduRequirement]}
     >
       <View style={[styles.checkCircle, met && styles.checkedCircle]}>
         {met && <Ionicons name="checkmark" size={13} color={authColors.white} />}
       </View>
-      <Text style={[styles.requirementText, font]}>{label}</Text>
+      <Text style={[styles.requirementText, font, urdu && authStyles.urduText]}>{label}</Text>
     </View>
   );
 }
 
 export default function SignUpScreen({ navigation }) {
   const { signUp } = useAuth();
-  const fonts = useAuthFonts();
+  const { language, fonts, urdu } = useLanguage();
+  const authCopy = authTranslations[language];
+  const copy = translations[language];
   const emailInput = useRef(null);
   const passwordInput = useRef(null);
   const signingUp = useRef(false);
@@ -52,14 +55,14 @@ export default function SignUpScreen({ navigation }) {
   const [serverError, setServerError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const cleanName = name.trim();
+  const hasName = Boolean(name.trim());
   const cleanEmail = email.trim().toLowerCase();
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
   const meetsLength = password.length >= 8;
   const meetsComposition = /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
   const validPassword = meetsLength && meetsComposition;
   const hasFieldError = serverError?.field === 'email' || serverError?.field === 'password';
-  const formValid = Boolean(cleanName) && validEmail && validPassword && !hasFieldError;
+  const formValid = hasName && validEmail && validPassword && !hasFieldError;
 
   function markTouched(field) {
     setTouched((current) => ({ ...current, [field]: true }));
@@ -81,21 +84,21 @@ export default function SignUpScreen({ navigation }) {
     setBusy(true);
     setServerError(null);
     try {
-      const data = await signUp(cleanName, cleanEmail, password);
+      const data = await signUp(name, cleanEmail, password);
 
       if (!data.session) {
         Alert.alert(copy.checkEmail, copy.confirmationSent, [{ text: copy.ok, onPress: goToSignIn }]);
       }
       // A session switches the navigator to the signed-in app.
     } catch (error) {
-      setServerError(signUpError(error));
+      setServerError(signUpError(error, copy));
     } finally {
       signingUp.current = false;
       setBusy(false);
     }
   }
 
-  const nameError = touched.name && !cleanName ? copy.requiredName : null;
+  const nameError = touched.name && !hasName ? copy.requiredName : null;
   const emailError = touched.email && !validEmail ? (cleanEmail ? copy.invalidEmail : copy.requiredEmail) : null;
   const passwordError = touched.password && !validPassword ? (password ? copy.invalidPassword : copy.requiredPassword) : null;
 
@@ -105,18 +108,19 @@ export default function SignUpScreen({ navigation }) {
       title={copy.title}
       fonts={fonts}
       compact
+      credentialsForm
       footerPrompt={copy.alreadyHaveAccount}
       footerLabel={authCopy.signIn}
       onFooterPress={goToSignIn}
     >
       <View style={styles.fields}>
         <AuthField
+          credentialsForm
           label={copy.name}
           placeholder={copy.namePlaceholder}
           value={name}
           onChangeText={(value) => updateField('name', setName, value)}
           onBlur={() => markTouched('name')}
-          autoCapitalize="words"
           autoComplete="name"
           fonts={fonts}
           editable={!busy}
@@ -126,6 +130,7 @@ export default function SignUpScreen({ navigation }) {
           onSubmitEditing={() => emailInput.current?.focus()}
         />
         <AuthField
+          credentialsForm
           label={authCopy.email}
           placeholder={authCopy.emailPlaceholder}
           inputRef={emailInput}
@@ -156,11 +161,17 @@ export default function SignUpScreen({ navigation }) {
         />
       </View>
       <View style={styles.checklist}>
-        <PasswordRequirement met={meetsLength} label={copy.lengthRequirement} font={fonts.regular} />
-        <PasswordRequirement met={meetsComposition} label={copy.compositionRequirement} font={fonts.regular} />
+        <PasswordRequirement
+          met={meetsLength} label={copy.lengthRequirement} status={meetsLength ? copy.requirementMet : copy.requirementUnmet}
+          font={fonts.regular} urdu={urdu}
+        />
+        <PasswordRequirement
+          met={meetsComposition} label={copy.compositionRequirement} status={meetsComposition ? copy.requirementMet : copy.requirementUnmet}
+          font={fonts.regular} urdu={urdu}
+        />
       </View>
       {serverError?.field === 'form' && (
-        <Text accessibilityLiveRegion="polite" style={[authStyles.error, fonts.regular]}>{serverError.message}</Text>
+        <Text accessibilityLiveRegion="polite" style={[authStyles.error, fonts.regular, urdu && authStyles.urduText]}>{serverError.message}</Text>
       )}
       <PrimaryButton
         title={authCopy.createAccount}
@@ -168,7 +179,7 @@ export default function SignUpScreen({ navigation }) {
         disabled={!formValid}
         loading={busy}
         style={[authStyles.submit, styles.submit]}
-        textStyle={[authStyles.submitText, fonts.bold]}
+        textStyle={[authStyles.submitText, fonts.bold, urdu && authStyles.urduButtonText]}
       />
     </AuthScreen>
   );
@@ -178,6 +189,7 @@ const styles = StyleSheet.create({
   fields: { gap: 16 },
   checklist: { marginTop: 13, gap: 2 },
   requirement: { minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  urduRequirement: { direction: 'rtl' },
   checkCircle: {
     width: 18,
     height: 18,

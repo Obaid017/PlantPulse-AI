@@ -26,7 +26,7 @@ The main goal is **early identification and timely crop care**, helping farmers 
 | Affected-area red overlay and concentration heatmap | Implemented |
 | Save real scans and images to Supabase | Implemented |
 | Recent checks, History and complete saved reports | Implemented |
-| Disease care and severity-specific advice (English/Urdu) | Implemented as a research-informed draft |
+| Disease care and severity-specific advice in English | Implemented as a research-informed draft |
 | Medicine reference catalog | Implemented; Pakistan crop-label doses are **not verified** |
 | Community Hub posting and comments | **Not implemented — Coming Soon** |
 | Dedicated groundnut / non-leaf image validator | **Not implemented** |
@@ -64,7 +64,7 @@ A diseased-class prediction with **0% estimated affected area** is currently tre
 3. The mobile app prepares the photo and sends it to FastAPI on the local network.
 4. YOLO11m-Seg predicts the leaf class and mask. OpenCV estimates affected area for diseased predictions.
 5. The app displays the **Plant Health Report**, including confidence, severity and visualizations when appropriate.
-6. Farmers can separately select **View Treatment & Recommendations** to read causes, immediate actions, prevention, medicine information and follow-up advice in English or Urdu.
+6. Farmers can separately select **View Treatment & Recommendations** to read causes, immediate actions, prevention, medicine information and follow-up advice in English.
 7. Successful healthy/diseased reports and images are saved to Supabase and appear under **Home → Recent Leaf Checks** and **History**.
 8. **Share to Community** currently displays a **Coming Soon** message; it does not publish anything.
 
@@ -262,7 +262,7 @@ The treatment page is **separate from the diagnosis result** and includes:
 - Immediate early-stage action, spread risk and prevention
 - Disease-specific advice for Low / Mild / Moderate / Severe
 - Three optional field questions: symptoms on many plants, rainy/humid weather, previous spraying
-- English/Urdu selection
+- English-language recommendations
 - Pakistan-market medicine references and safety notes
 - Follow-up inspection advice
 
@@ -284,7 +284,7 @@ The Community tab and **Share to Community** currently show **Coming Soon**. No 
 - [ ] Confirm disease + 0% affected area is treated as uncertain
 - [ ] Confirm uncertain results hide treatment and Community actions
 - [ ] Verify accepted scans save in Supabase and open with images from History
-- [ ] Test all 16 disease/severity advice combinations and both languages
+- [ ] Test all 16 disease/severity advice combinations in English
 - [ ] Verify Community shows Coming Soon and does not publish anything
 - [ ] Test with different phones, camera resolutions and network conditions
 

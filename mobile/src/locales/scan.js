@@ -1,4 +1,4 @@
-export default {
+const en = {
   title: 'Check a leaf',
   description: 'Take or choose a clear photo of one groundnut leaf.',
   previewPlaceholder: 'Your leaf photo will appear here',
@@ -24,3 +24,32 @@ export default {
   photoUnavailable: 'Photo unavailable',
   chooseAnother: 'Could not open this photo. Please try again or choose another one.',
 };
+
+const ur = {
+  title: 'پتا چیک کریں',
+  description: 'مونگ پھلی کے ایک پتے کی صاف تصویر لیں یا منتخب کریں۔',
+  previewPlaceholder: 'پتے کی تصویر یہاں نظر آئے گی',
+  selectedPhoto: 'پتے کی منتخب تصویر',
+  takePhoto: 'تصویر لیں',
+  retake: 'دوبارہ لیں',
+  fromGallery: 'گیلری سے لیں',
+  remove: 'تصویر ہٹائیں',
+  clearResult: 'واضح نتیجے کے لیے',
+  tips: [
+    'ایک پتا دکھائیں جو تصویر کے زیادہ تر حصے میں ہو',
+    'دن کی روشنی میں تصویر لیں اور سائے سے بچیں',
+    'فون کو ساکن رکھیں تاکہ پتا صاف نظر آئے',
+  ],
+  checkDisease: 'بیماری کی جانچ کریں',
+  preparing: 'تصویر تیار ہو رہی ہے…',
+  cameraPermission: 'کیمرے تک رسائی درکار ہے',
+  allowCamera: 'تصویر لینے کے لیے کیمرے کی اجازت دیں۔ آپ گیلری سے بھی تصویر منتخب کر سکتے ہیں۔',
+  cameraSettings: 'فون کی ترتیبات میں کیمرے کی اجازت دیں یا گیلری سے تصویر منتخب کریں۔',
+  cancel: 'منسوخ کریں',
+  openSettings: 'ترتیبات کھولیں',
+  settingsUnavailable: 'کیمرے کی اجازت دینے کے لیے فون کی ترتیبات کھولیں۔',
+  photoUnavailable: 'تصویر دستیاب نہیں',
+  chooseAnother: 'یہ تصویر نہیں کھل سکی۔ دوبارہ کوشش کریں یا دوسری تصویر منتخب کریں۔',
+};
+
+export default { en, ur };

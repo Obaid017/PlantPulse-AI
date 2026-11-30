@@ -3,10 +3,11 @@ import { Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleShe
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import MainHeader, { getFirstName } from '../components/MainHeader';
 import PrimaryButton from '../components/PrimaryButton';
+import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import copy from '../locales/scan';
+import translations from '../locales/scan';
 import { prepareLeafPhoto } from '../services/imageProcessingService';
 import { predictLeaf } from '../services/predictionService';
 import { saveCompletedScan } from '../services/scanSaveService';
@@ -32,7 +33,7 @@ const pickerOptions = {
   quality: 0.85,
 };
 
-function PhotoButton({ label, icon, onPress, disabled, secondary, font }) {
+function PhotoButton({ label, icon, onPress, disabled, secondary, font, urdu }) {
   const color = secondary ? palette.green : palette.white;
 
   return (
@@ -49,7 +50,7 @@ function PhotoButton({ label, icon, onPress, disabled, secondary, font }) {
       ]}
     >
       <Ionicons name={icon} size={20} color={color} />
-      <Text style={[styles.photoButtonText, { color }, font]}>{label}</Text>
+      <Text style={[styles.photoButtonText, { color }, font, urdu && styles.urduButtonText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -57,12 +58,14 @@ function PhotoButton({ label, icon, onPress, disabled, secondary, font }) {
 export default function ScanScreen({ navigation, route }) {
   const { session } = useAuth();
   const isFocused = useIsFocused();
-  const fonts = useMainFonts();
+  const { language, fonts, urdu } = useLanguage();
+  const copy = translations[language];
   const operation = useRef(null);
   const [photo, setPhoto] = useState(null);
   const [liveReport, setLiveReport] = useState(null);
   const [activity, setActivity] = useState(null);
   const [analysis, setAnalysis] = useState(null);
+  const [photoError, setPhotoError] = useState(false);
   const busy = activity !== null;
   const startFresh = route?.params?.resetScan;
 
@@ -89,7 +92,7 @@ export default function ScanScreen({ navigation, route }) {
     try {
       const result = await pick();
       if (!result || result.canceled || operation.current !== request) return;
-      if (!result.assets?.length) throw new Error(copy.chooseAnother);
+      if (!result.assets?.length) throw new Error('The picker returned no photo.');
 
       const preparedPhoto = await prepareLeafPhoto(result.assets[0]);
       if (operation.current !== request) return;
@@ -97,7 +100,7 @@ export default function ScanScreen({ navigation, route }) {
       setPhoto(preparedPhoto);
     } catch {
       if (operation.current === request) {
-        Alert.alert(copy.photoUnavailable, copy.chooseAnother);
+        setPhotoError(true);
       }
     } finally {
       if (operation.current === request) {
@@ -106,6 +109,12 @@ export default function ScanScreen({ navigation, route }) {
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (!photoError) return;
+    Alert.alert(copy.photoUnavailable, copy.chooseAnother);
+    setPhotoError(false);
+  }, [copy, photoError]);
 
   useEffect(() => {
     if (Platform.OS === 'android') {
@@ -196,11 +205,11 @@ export default function ScanScreen({ navigation, route }) {
   }
 
   return (
-    <View style={styles.screen}>
-      <MainHeader firstName={getFirstName(session?.user)} fonts={fonts} navigation={navigation} compact />
+    <View style={[styles.screen, { direction: urdu ? 'rtl' : 'ltr' }]}>
+      <MainHeader firstName={getFirstName(session?.user, language)} navigation={navigation} compact />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={[styles.heading, fonts.extraBold]}>{copy.title}</Text>
-        <Text style={[styles.description, fonts.regular]}>{copy.description}</Text>
+        <Text accessibilityRole="header" style={[styles.heading, fonts.extraBold, urdu && styles.urduHeading]}>{copy.title}</Text>
+        <Text style={[styles.description, fonts.regular, urdu && styles.urduBody]}>{copy.description}</Text>
 
         <View style={[styles.frame, photo && styles.photoFrame]}>
           {photo ? (
@@ -220,7 +229,7 @@ export default function ScanScreen({ navigation, route }) {
               <View style={styles.leafCircle}>
                 <Ionicons name="leaf" size={29} color={palette.green} />
               </View>
-              <Text style={[styles.placeholder, fonts.bold]}>{copy.previewPlaceholder}</Text>
+              <Text style={[styles.placeholder, fonts.bold, urdu && styles.urduBody]}>{copy.previewPlaceholder}</Text>
             </>
           )}
         </View>
@@ -232,6 +241,7 @@ export default function ScanScreen({ navigation, route }) {
             onPress={takePhoto}
             disabled={busy}
             font={fonts.extraBold}
+            urdu={urdu}
           />
           <PhotoButton
             label={copy.fromGallery}
@@ -240,6 +250,7 @@ export default function ScanScreen({ navigation, route }) {
             disabled={busy}
             secondary
             font={fonts.extraBold}
+            urdu={urdu}
           />
         </View>
         {photo && (
@@ -249,22 +260,22 @@ export default function ScanScreen({ navigation, route }) {
             onPress={() => { if (!operation.current) resetScan(); }}
             style={styles.removeButton}
           >
-            <Text style={[styles.removeText, fonts.bold]}>{copy.remove}</Text>
+            <Text style={[styles.removeText, fonts.bold, urdu && styles.urduBody]}>{copy.remove}</Text>
           </Pressable>
         )}
         {activity === 'photo' && (
-          <Text accessibilityLiveRegion="polite" style={[styles.progressText, fonts.regular]}>{copy.preparing}</Text>
+          <Text accessibilityLiveRegion="polite" style={[styles.progressText, fonts.regular, urdu && styles.urduBody]}>{copy.preparing}</Text>
         )}
 
         <View style={styles.tipsCard}>
-          <Text accessibilityRole="header" style={[styles.tipsTitle, fonts.extraBold]}>{copy.clearResult}</Text>
+          <Text accessibilityRole="header" style={[styles.tipsTitle, fonts.extraBold, urdu && styles.urduBody]}>{copy.clearResult}</Text>
           <View style={styles.tips}>
             {copy.tips.map((tip) => (
               <View key={tip} style={styles.tip}>
                 <View style={styles.tipIcon}>
                   <Ionicons name="checkmark" size={16} color={palette.green} />
                 </View>
-                <Text style={[styles.tipText, fonts.regular]}>{tip}</Text>
+                <Text style={[styles.tipText, fonts.regular, urdu && styles.urduBody]}>{tip}</Text>
               </View>
             ))}
           </View>
@@ -275,7 +286,7 @@ export default function ScanScreen({ navigation, route }) {
           disabled={!photo || busy}
           onPress={checkPlant}
           style={[styles.checkButton, !photo && styles.disabledButton]}
-          textStyle={[styles.checkText, fonts.extraBold, !photo && styles.disabledText]}
+          textStyle={[styles.checkText, fonts.extraBold, urdu && styles.urduButtonText, !photo && styles.disabledText]}
         />
       </ScrollView>
       {isFocused && (analysis || liveReport) && (
@@ -305,6 +316,9 @@ export default function ScanScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  urduBody: { lineHeight: 31, writingDirection: 'rtl', letterSpacing: 0 },
+  urduHeading: { lineHeight: 46, writingDirection: 'rtl', letterSpacing: 0 },
+  urduButtonText: { lineHeight: 34, writingDirection: 'rtl' },
   screen: { flex: 1, backgroundColor: palette.background },
   scroll: { flex: 1 },
   content: {

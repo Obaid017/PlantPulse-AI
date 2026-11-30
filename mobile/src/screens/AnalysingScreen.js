@@ -3,13 +3,10 @@ import {
   AccessibilityInfo, Animated, Easing, Image, ScrollView, StatusBar, StyleSheet, Text, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMainFonts } from '../components/MainHeader';
 import PrimaryButton from '../components/PrimaryButton';
 import translations, { predictionErrorKeys } from '../locales/analysing';
-import { languageKey } from '../locales/language';
+import { useLanguage } from '../context/LanguageContext';
 
 const palette = {
   white: '#FFFFFF',
@@ -22,35 +19,15 @@ const palette = {
   error: '#A3231A',
 };
 
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular', fontWeight: 'normal' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
 const beamHeight = 4;
 
 export default function AnalysingScreen({ photo, error = null, onCancel, onRetry }) {
   const insets = useSafeAreaInsets();
-  const mainFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const { language, urdu, fonts } = useLanguage();
   const [reduceMotion, setReduceMotion] = useState(true);
   const [frameHeight, setFrameHeight] = useState(0);
   const progress = useRef(new Animated.Value(0)).current;
   const hasError = error !== null;
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((savedLanguage) => {
-      if (active) setLanguage(savedLanguage === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -86,11 +63,7 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
     return () => animation.stop();
   }, [animate, progress]);
 
-  if (!language) return <View style={styles.screen} />;
-
   const copy = translations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : mainFonts;
   const strongFont = fonts.extraBold || fonts.bold;
   const message = copy.errors[predictionErrorKeys.get(error)] || copy.errors.generic;
   const translateY = progress.interpolate({
@@ -235,8 +208,8 @@ const styles = StyleSheet.create({
   activeText: { fontWeight: '800' },
   waitingText: { color: palette.muted },
   error: { color: palette.error },
-  urduTitle: { lineHeight: 52, letterSpacing: 0 },
-  urduBody: { lineHeight: 34 },
+  urduTitle: { lineHeight: 52, letterSpacing: 0, writingDirection: 'rtl' },
+  urduBody: { lineHeight: 34, writingDirection: 'rtl' },
   footer: { marginTop: 'auto', paddingTop: 28, gap: 10 },
   button: { minHeight: 54, marginVertical: 0, paddingVertical: 8, borderRadius: 16 },
   retry: { backgroundColor: palette.green },

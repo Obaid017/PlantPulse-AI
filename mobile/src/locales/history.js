@@ -23,7 +23,7 @@ export default {
     loading: 'Loading saved leaf checks',
   },
   ur: {
-    title: 'ہسٹری',
+    title: 'ریکارڈ',
     description: 'آپ کے محفوظ پتے کے معائنے',
     all: 'سب',
     healthyBadge: 'صحت مند',

@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMainFonts } from '../components/MainHeader';
 import PrimaryButton from '../components/PrimaryButton';
 import { getDiseaseCare } from '../data/diseaseCare';
 import { getSeverityRule, normalizeDiseaseName, SEVERITY_LEVELS } from '../data/severityRules';
-import { languageKey } from '../locales/language';
+import { useLanguage } from '../context/LanguageContext';
 import reportTranslations from '../locales/report';
 import translations from '../locales/treatment';
 import { fetchTreatmentCatalog } from '../services/recommendationService';
@@ -28,22 +25,14 @@ const palette = {
   amberDot: '#F5A524',
 };
 
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
-
 function guidanceText(language, catalogText, localText) {
   return catalogText?.[language]?.trim() || localText?.[language]?.trim() ||
     catalogText?.en?.trim() || localText?.en?.trim();
 }
 
 function GuidanceRow({ icon, title, text, fonts, urdu }) {
+  const { englishFonts } = useLanguage();
+  const englishFallback = urdu && !/\p{Script=Arabic}/u.test(text);
   return (
     <View style={styles.row}>
       <View style={styles.iconTile}>
@@ -53,7 +42,10 @@ function GuidanceRow({ icon, title, text, fonts, urdu }) {
         <Text accessibilityRole="header" style={[styles.rowTitle, fonts.extraBold, urdu && styles.urduBody]}>
           {title}
         </Text>
-        <Text style={[styles.body, fonts.regular, urdu && styles.urduBody]}>{text}</Text>
+        <Text style={[
+          styles.body, englishFallback ? englishFonts.regular : fonts.regular,
+          urdu && (englishFallback ? styles.ltrCopy : styles.urduBody),
+        ]}>{text}</Text>
       </View>
     </View>
   );
@@ -71,20 +63,8 @@ export default function TreatmentScreen({ navigation, route }) {
   const diseaseKey = hasDiagnosis ? normalizeDiseaseName(healthy ? 'healthy' : disease) : '';
 
   const insets = useSafeAreaInsets();
-  const englishFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const { language, urdu, fonts, englishFonts } = useLanguage();
   const [catalog, setCatalog] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     if (!diseaseKey) return;
@@ -97,12 +77,8 @@ export default function TreatmentScreen({ navigation, route }) {
     return () => { active = false; };
   }, [diseaseKey, level]);
 
-  if (!language) return <View style={styles.screen} />;
-
   const copy = translations[language];
   const reportCopy = reportTranslations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
   const localizedBody = urdu && styles.urduBody;
 
   const matchingCatalog = catalog?.diseaseKey === diseaseKey && catalog?.level === level ? catalog.data : null;
@@ -151,7 +127,7 @@ export default function TreatmentScreen({ navigation, route }) {
         <View style={styles.summary}>
           <View style={styles.summaryDot} />
           <Text style={[styles.summaryText, fonts.regular, localizedBody]}>
-            <Text style={[styles.summaryName, fonts.bold]}>{summaryName}</Text>
+            <Text style={[styles.summaryName, !healthy && disease ? englishFonts.bold : fonts.bold]}>{summaryName}</Text>
             {' · '}{summaryDetail}
           </Text>
         </View>
@@ -183,6 +159,7 @@ export default function TreatmentScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
   rtl: { direction: 'rtl' },
+  ltrCopy: { textAlign: 'right', writingDirection: 'ltr' },
   header: { paddingBottom: 10, backgroundColor: palette.white, borderBottomWidth: 1, borderBottomColor: palette.border },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12 },

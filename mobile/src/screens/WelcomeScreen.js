@@ -1,13 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React from 'react';
+import { Image, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import LanguagePicker from '../components/LanguagePicker';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import PrimaryButton from '../components/PrimaryButton';
 import translations from '../locales/welcome';
-import { languageKey } from '../locales/language';
+import { useLanguage } from '../context/LanguageContext';
 
 const logo = require('../assets/welcome-mark.png');
 
@@ -21,91 +18,63 @@ const palette = {
   muted: '#4A5C50',
 };
 
-const fontAssets = {
-  JakartaRegular: require('@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf'),
-  JakartaSemibold: require('@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'),
-  JakartaBold: require('@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'),
-  JakartaExtraBold: require('@expo-google-fonts/plus-jakarta-sans/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf'),
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-
-const fontStyles = {
-  en: {
-    regular: { fontFamily: 'JakartaRegular', fontWeight: 'normal' },
-    semibold: { fontFamily: 'JakartaSemibold', fontWeight: 'normal' },
-    bold: { fontFamily: 'JakartaBold', fontWeight: 'normal' },
-    extraBold: { fontFamily: 'JakartaExtraBold', fontWeight: 'normal' },
-  },
-  ur: {
-    regular: { fontFamily: 'NastaliqRegular', fontWeight: 'normal' },
-    semibold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-    bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-    extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  },
-};
-
 export default function WelcomeScreen({ navigation }) {
-  const [language, setLanguage] = useState(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const { language, urdu, fonts, englishFonts } = useLanguage();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey)
-      .then((savedLanguage) => {
-        if (active) setLanguage(savedLanguage === 'ur' ? 'ur' : 'en');
-      })
-      .catch(() => {
-        if (active) setLanguage('en');
-      });
-    return () => { active = false; };
-  }, []);
-
-  function selectLanguage(nextLanguage) {
-    setLanguage(nextLanguage);
-    setPickerOpen(false);
-    AsyncStorage.setItem(languageKey, nextLanguage).catch((error) => {
-      console.warn('Could not save the Welcome language preference.', error);
-    });
-  }
+  const { width, height, fontScale } = useWindowDimensions();
+  const compact = width < 360 || height < 720;
+  const urduBadgeSize = 26 * Math.max(1, fontScale);
 
   const statusBar = isFocused && <StatusBar barStyle="dark-content" backgroundColor={palette.mint} />;
 
-  if (!language || (!fontsLoaded && !fontError)) {
-    return <View style={styles.loading}>{statusBar}</View>;
-  }
-
-  const urdu = language === 'ur';
   const copy = translations[language];
-  const fonts = fontsLoaded ? fontStyles[language] : {};
   const direction = urdu ? styles.rtl : styles.ltr;
+  const Hero = urdu ? SafeAreaView : View;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.page}>
+    <ScrollView key={language} style={styles.screen} contentContainerStyle={styles.page}>
       {statusBar}
-      <View style={[styles.hero, direction, { paddingTop: insets.top + 24 }]}>
-        <Image source={logo} style={styles.logo} accessible={false} />
-        <Text accessibilityRole="header" style={[styles.brand, fonts.extraBold, urdu && styles.urduTitle]}>
+      <Hero
+        edges={urdu ? ['top'] : undefined}
+        style={[
+          styles.hero, urdu && styles.urduHero, compact && styles.compactHero,
+          urdu && compact && styles.compactUrduHero, direction,
+          { paddingTop: (urdu ? 0 : insets.top) + (compact ? 16 : 24) },
+        ]}
+      >
+        <Image
+          source={logo}
+          resizeMode={urdu ? 'contain' : undefined}
+          style={[styles.logo, compact && styles.compactLogo, urdu && styles.urduLogo]}
+          accessible={false}
+        />
+        <Text accessibilityRole="header" style={[styles.brand, englishFonts.extraBold]}>
           {copy.brand}
         </Text>
-        <Text style={[styles.tagline, fonts.regular, urdu && styles.urduBody]}>{copy.tagline}</Text>
-      </View>
+        <Text style={[styles.tagline, fonts.regular, urdu && styles.urduTagline]}>{copy.tagline}</Text>
+      </Hero>
 
-      <View style={[styles.content, direction]}>
+      <View style={[styles.content, compact && styles.compactColumn, direction]}>
         <Text accessibilityRole="header" style={[styles.headline, fonts.extraBold, urdu && styles.urduHeadline]}>
           {copy.headline}
         </Text>
         <Text style={[styles.description, fonts.regular, urdu && styles.urduDescription]}>
           {copy.description}
         </Text>
-        <View style={styles.steps}>
+        <View style={[styles.steps, urdu && styles.urduSteps]}>
           {copy.steps.map(({ number, label }) => (
-            <View key={number} accessible accessibilityLabel={`${number}. ${label}`} style={styles.step}>
-              <View style={styles.stepBadge}>
-                <Text style={[styles.stepNumber, fonts.extraBold]}>{number}</Text>
+            <View
+              key={number}
+              accessible
+              accessibilityLabel={`${number}. ${label}`}
+              style={[styles.step, compact && styles.compactStep, urdu && styles.rtl]}
+            >
+              <View style={[
+                styles.stepBadge,
+                urdu && { width: urduBadgeSize, height: urduBadgeSize, borderRadius: urduBadgeSize / 2 },
+              ]}>
+                <Text style={[styles.stepNumber, englishFonts.extraBold]}>{number}</Text>
               </View>
               <Text style={[styles.stepLabel, fonts.semibold, urdu && styles.urduStep]}>{label}</Text>
             </View>
@@ -113,47 +82,30 @@ export default function WelcomeScreen({ navigation }) {
         </View>
       </View>
 
-      <View style={[styles.footer, direction, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      <View style={[
+        styles.footer, compact && styles.compactColumn, direction, urdu && styles.urduFooter,
+        { paddingBottom: insets.bottom + (urdu ? 16 : 12) },
+      ]}>
         <PrimaryButton
           title={copy.createAccount}
           onPress={() => navigation.navigate('SignUp')}
           style={styles.primaryButton}
-          textStyle={[styles.buttonText, fonts.bold, urdu && styles.urduBody]}
+          textStyle={[styles.buttonText, fonts.bold, urdu && styles.urduButtonText]}
         />
         <PrimaryButton
           title={copy.signIn}
           onPress={() => navigation.navigate('SignIn')}
           secondary
           style={styles.secondaryButton}
-          textStyle={[styles.buttonText, fonts.bold, urdu && styles.urduBody, styles.secondaryText]}
+          textStyle={[styles.buttonText, fonts.bold, urdu && styles.urduButtonText, styles.secondaryText]}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${copy.languageStatus}. ${copy.chooseLanguage}`}
-          onPress={() => setPickerOpen(true)}
-          style={styles.languageButton}
-        >
-          <Text style={[styles.languageText, fonts.regular, urdu && styles.urduLanguage]}>
-            {copy.languageStatus}{' · '}
-            <Text style={[styles.languageLink, fonts.bold]}>{copy.change}</Text>
-          </Text>
-        </Pressable>
       </View>
-
-      <LanguagePicker
-        visible={pickerOpen}
-        language={language}
-        onClose={() => setPickerOpen(false)}
-        onSelect={selectLanguage}
-        fontsByLanguage={fontsLoaded ? fontStyles : {}}
-      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.white },
-  loading: { flex: 1, backgroundColor: palette.mint },
   page: { flexGrow: 1 },
   ltr: { direction: 'ltr' },
   rtl: { direction: 'rtl' },
@@ -167,7 +119,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 50,
   },
+  urduHero: { minHeight: 0, justifyContent: 'flex-start', paddingBottom: 36 },
+  compactHero: { minHeight: 0, paddingBottom: 28 },
+  compactUrduHero: { paddingHorizontal: 16, paddingBottom: 24 },
   logo: { width: 96, height: 96, marginBottom: 20 },
+  compactLogo: { width: 76, height: 76, marginBottom: 12 },
+  urduLogo: { flexShrink: 0 },
   brand: {
     color: palette.deepGreen,
     fontSize: 32,
@@ -186,11 +143,12 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   content: { width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 20 },
+  compactColumn: { paddingHorizontal: 16 },
   headline: {
     color: palette.text,
     fontSize: 30,
     fontWeight: '800',
-    lineHeight: 36,
+    lineHeight: 38,
     letterSpacing: -0.75,
     textAlign: 'left',
     includeFontPadding: false,
@@ -203,14 +161,19 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     includeFontPadding: false,
   },
-  steps: { flexDirection: 'row', gap: 8, marginTop: 20 },
+  steps: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', gap: 8, marginTop: 20 },
+  urduSteps: { direction: 'ltr', flexDirection: 'row-reverse' },
   step: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
     backgroundColor: palette.card,
     borderRadius: 16,
     paddingHorizontal: 10,
     paddingVertical: 12,
   },
+  compactStep: { paddingHorizontal: 8 },
   stepBadge: {
     minWidth: 26,
     minHeight: 26,
@@ -242,9 +205,10 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 540,
     alignSelf: 'center',
-    marginTop: 'auto',
+    flexGrow: 1,
+    justifyContent: 'center',
     paddingHorizontal: 24,
-    paddingTop: 28,
+    paddingTop: 20,
   },
   primaryButton: {
     minHeight: 58,
@@ -264,13 +228,10 @@ const styles = StyleSheet.create({
   },
   buttonText: { color: palette.white, fontSize: 18, lineHeight: 24, textAlign: 'center', includeFontPadding: false },
   secondaryText: { color: palette.green },
-  languageButton: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
-  languageText: { color: palette.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', includeFontPadding: false },
-  languageLink: { color: palette.green, fontWeight: '700', textDecorationLine: 'underline' },
-  urduTitle: { fontSize: 28, lineHeight: 56, letterSpacing: 0 },
-  urduBody: { lineHeight: 34 },
-  urduHeadline: { fontSize: 26, lineHeight: 52, textAlign: 'right', letterSpacing: 0 },
-  urduDescription: { lineHeight: 36, textAlign: 'right' },
-  urduStep: { lineHeight: 28, textAlign: 'right' },
-  urduLanguage: { lineHeight: 32, writingDirection: 'rtl' },
+  urduTagline: { lineHeight: 38, textAlign: 'center', writingDirection: 'rtl' },
+  urduHeadline: { fontSize: 24, lineHeight: 61, textAlign: 'right', writingDirection: 'rtl', letterSpacing: 0 },
+  urduDescription: { lineHeight: 41, textAlign: 'right', writingDirection: 'rtl', includeFontPadding: true },
+  urduStep: { lineHeight: 34, textAlign: 'right', writingDirection: 'rtl', includeFontPadding: true },
+  urduFooter: { paddingTop: 14 },
+  urduButtonText: { lineHeight: 45, textAlign: 'center', writingDirection: 'rtl' },
 });

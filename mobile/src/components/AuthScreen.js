@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import copy from '../locales/auth';
-import welcomeTranslations from '../locales/welcome';
+import { useLanguage } from '../context/LanguageContext';
+import { authTranslations } from '../locales/auth';
 
 const logo = require('../assets/welcome-mark.png');
 
@@ -21,40 +20,33 @@ export const authColors = {
   error: '#B3261E',
 };
 
-const fontAssets = {
-  JakartaRegular: require('@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf'),
-  JakartaSemibold: require('@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'),
-  JakartaBold: require('@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'),
-  JakartaExtraBold: require('@expo-google-fonts/plus-jakarta-sans/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf'),
-};
-const fontStyles = {
-  regular: { fontFamily: 'JakartaRegular' },
-  semibold: { fontFamily: 'JakartaSemibold', fontWeight: 'normal' },
-  bold: { fontFamily: 'JakartaBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'JakartaExtraBold', fontWeight: 'normal' },
-};
-
-export function useAuthFonts() {
-  const [fontsLoaded] = useFonts(fontAssets);
-  return fontsLoaded ? fontStyles : {};
-}
-
-export function AuthField({ label, fonts, error, action, inputRef, onBlur, rtl = false, inputStyle, ...inputProps }) {
+export function AuthField({ label, fonts, error, action, inputRef, onBlur, credentialsForm, ...inputProps }) {
   const [focused, setFocused] = useState(false);
+  const { urdu, englishFonts } = useLanguage();
+  const email = inputProps.keyboardType === 'email-address';
+  const urduInput = urdu && !email && (!inputProps.value || /\p{Script=Arabic}/u.test(inputProps.value));
+  const urduTextStyle = urdu && (credentialsForm ? authStyles.urduText : styles.urduText);
 
   return (
     <View>
-      <Text style={[styles.label, fonts.semibold, rtl && styles.urduText]}>{label}</Text>
+      <Text style={[styles.label, fonts.semibold, urduTextStyle]}>{label}</Text>
       <View>
         {focused && <View pointerEvents="none" style={styles.focusRing} />}
-        <View style={[styles.inputFrame, focused && styles.focusedInput, error && styles.invalidInput]}>
+        <View style={[
+          styles.inputFrame, urdu && action && styles.urduPasswordRow,
+          focused && styles.focusedInput, error && styles.invalidInput,
+        ]}>
           <TextInput
             ref={inputRef}
             accessibilityLabel={label}
             placeholderTextColor={authColors.placeholder}
             autoCapitalize="none"
             autoCorrect={false}
-            style={[styles.input, fonts.regular, rtl && styles.rtlEmailInput, inputStyle]}
+            style={[
+              styles.input, urduInput ? fonts.regular : englishFonts.regular,
+              urdu && (urduInput ? styles.urduInput : styles.rtlLatinInput),
+              credentialsForm && email && styles.emailInput,
+            ]}
             onFocus={() => setFocused(true)}
             onBlur={(event) => {
               setFocused(false);
@@ -65,27 +57,33 @@ export function AuthField({ label, fonts, error, action, inputRef, onBlur, rtl =
           {action}
         </View>
       </View>
-      {error && <Text accessibilityLiveRegion="polite" style={[authStyles.error, fonts.regular, rtl && styles.urduText]}>{error}</Text>}
+      {error && <Text accessibilityLiveRegion="polite" style={[authStyles.error, fonts.regular, urduTextStyle]}>{error}</Text>}
     </View>
   );
 }
 
-export function AuthPasswordField({ fonts, ...inputProps }) {
+export function AuthPasswordField({ fonts, placeholder, ...inputProps }) {
   const [visible, setVisible] = useState(false);
+  const { language, urdu } = useLanguage();
+  const { width, fontScale } = useWindowDimensions();
+  const copy = authTranslations[language];
+  const compactPlaceholder = !urdu && width / fontScale < 300;
 
   return (
     <AuthField
       label={copy.password}
       fonts={fonts}
+      credentialsForm
+      placeholder={compactPlaceholder ? copy.password : placeholder}
       secureTextEntry={!visible}
       action={
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={visible ? copy.hidePassword : copy.showPassword}
           onPress={() => setVisible((current) => !current)}
-          style={styles.passwordToggle}
+          style={[styles.passwordToggle, urdu && styles.urduPasswordToggle]}
         >
-          <Text style={[authStyles.link, fonts.bold]}>{visible ? copy.hide : copy.show}</Text>
+          <Text style={[authStyles.link, fonts.bold, urdu && authStyles.urduButtonText]}>{visible ? copy.hide : copy.show}</Text>
         </Pressable>
       }
       {...inputProps}
@@ -100,9 +98,9 @@ export default function AuthScreen({
   titleStyle,
   fonts,
   compact = false,
-  rtl = false,
+  credentialsForm = false,
   onBack,
-  backLabel = copy.back,
+  backLabel,
   footerPrompt,
   footerLabel,
   onFooterPress,
@@ -111,6 +109,11 @@ export default function AuthScreen({
 }) {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
+  const { language, urdu: rtl, englishFonts } = useLanguage();
+  const copy = authTranslations[language];
+  const urduCredentials = rtl && credentialsForm;
+  const footerTextStyle = rtl && (credentialsForm ? styles.urduFooterText : styles.urduText);
+  const footerPadding = credentialsForm ? insets.bottom + (compact ? 14 : 18) : Math.max(compact ? 18 : 22, insets.bottom);
 
   function handleBack() {
     if (navigation.canGoBack()) {
@@ -132,19 +135,20 @@ export default function AuthScreen({
         styles.hero, compact && styles.compactHero, description && styles.heroWithDescription,
         { paddingTop: Math.max(compact ? 44 : 48, insets.top + 12) },
       ]}>
-        <View style={[styles.column, styles.header]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack || handleBack} style={styles.back}>
-            <Ionicons name={rtl ? 'chevron-forward' : 'chevron-back'} size={24} color={authColors.deepGreen} />
+        <View style={[styles.column, styles.header, credentialsForm && styles.leftToRightHeader]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={backLabel || copy.back} onPress={onBack || handleBack} style={styles.back}>
+            <Ionicons name={rtl && !credentialsForm ? 'chevron-forward' : 'chevron-back'} size={24} color={authColors.deepGreen} />
           </Pressable>
           <View style={styles.brand}>
             <Image source={logo} style={styles.logo} accessible={false} />
-            <Text style={[styles.brandName, fonts.extraBold, rtl && styles.urduText]}>
-              {rtl ? welcomeTranslations.ur.brand : copy.brand}
+            <Text style={[styles.brandName, englishFonts.extraBold]}>
+              {copy.brand}
             </Text>
           </View>
         </View>
         <Text accessibilityRole="header" style={[
           styles.column, styles.title, compact && styles.compactTitle, fonts.extraBold, titleStyle, rtl && styles.urduTitle,
+          urduCredentials && styles.urduCredentialsTitle,
         ]}>
           {title}
         </Text>
@@ -156,10 +160,11 @@ export default function AuthScreen({
       <View style={[styles.column, styles.form, compact && styles.compactForm]}>{children}</View>
 
       {footerLabel && (
-        <View style={[styles.column, styles.footer, { paddingBottom: Math.max(compact ? 18 : 22, insets.bottom) }]}>
-          {footerPrompt && <Text style={[styles.footerPrompt, fonts.regular, rtl && styles.urduText]}>{footerPrompt}</Text>}
-          <Pressable accessibilityRole="link" onPress={onFooterPress} disabled={footerDisabled} style={styles.footerAction}>
-            <Text style={[authStyles.link, styles.footerLink, fonts.bold, rtl && styles.urduText]}>{footerLabel}</Text>
+        <View style={[styles.column, styles.footer, urduCredentials && styles.rtl, { paddingBottom: footerPadding }]}>
+          {footerPrompt && <Text style={[styles.footerPrompt, fonts.regular, footerTextStyle]}>{footerPrompt}</Text>}
+          <Pressable accessibilityRole="link" onPress={onFooterPress} disabled={footerDisabled}
+            style={[styles.footerAction, urduCredentials && styles.wrappingFooterAction]}>
+            <Text style={[authStyles.link, styles.footerLink, fonts.bold, footerTextStyle]}>{footerLabel}</Text>
           </Pressable>
         </View>
       )}
@@ -178,6 +183,8 @@ export const authStyles = StyleSheet.create({
     backgroundColor: authColors.green,
   },
   submitText: { fontSize: 18, lineHeight: 24, textAlign: 'center', includeFontPadding: false },
+  urduText: { lineHeight: 40, textAlign: 'right', writingDirection: 'rtl', includeFontPadding: true },
+  urduButtonText: { lineHeight: 45, textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
   error: { marginTop: 6, color: authColors.error, fontSize: 14, lineHeight: 20 },
 });
 
@@ -196,6 +203,7 @@ const styles = StyleSheet.create({
   compactHero: { paddingBottom: 55 },
   heroWithDescription: { paddingBottom: 34 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  leftToRightHeader: { direction: 'ltr' },
   back: {
     width: 46,
     height: 46,
@@ -213,6 +221,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     lineHeight: 28,
     letterSpacing: -0.55,
+    writingDirection: 'ltr',
     includeFontPadding: false,
   },
   title: {
@@ -229,6 +238,7 @@ const styles = StyleSheet.create({
     marginTop: 6, color: authColors.muted, fontSize: 16, lineHeight: 23, includeFontPadding: false,
   },
   urduTitle: { lineHeight: 47, letterSpacing: 0, textAlign: 'right', writingDirection: 'rtl' },
+  urduCredentialsTitle: { fontSize: 28, lineHeight: 70, paddingVertical: 2, includeFontPadding: true },
   urduText: { lineHeight: 31, letterSpacing: 0, textAlign: 'right', writingDirection: 'rtl' },
   form: { paddingHorizontal: 24, paddingTop: 28 },
   compactForm: { paddingTop: 24 },
@@ -258,10 +268,12 @@ const styles = StyleSheet.create({
     borderColor: authColors.border,
     backgroundColor: authColors.white,
   },
+  urduPasswordRow: { direction: 'ltr', flexDirection: 'row-reverse' },
   focusedInput: { borderColor: authColors.green },
   invalidInput: { borderColor: authColors.error },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: 55,
     paddingHorizontal: 18,
     paddingVertical: 14,
@@ -270,14 +282,20 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     includeFontPadding: false,
   },
-  rtlEmailInput: { direction: 'ltr', textAlign: 'right', writingDirection: 'ltr' },
+  emailInput: { direction: 'ltr', textAlign: 'left', writingDirection: 'ltr' },
+  rtlLatinInput: { direction: 'ltr', textAlign: 'right', writingDirection: 'ltr' },
+  urduInput: {
+    direction: 'rtl', textAlign: 'right', writingDirection: 'rtl', fontSize: 16, lineHeight: 41,
+    paddingHorizontal: 14, paddingVertical: 7, includeFontPadding: true,
+  },
   passwordToggle: {
     minWidth: 44,
     minHeight: 44,
-    marginRight: 15,
+    marginEnd: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  urduPasswordToggle: { marginStart: 12, marginEnd: 0, maxWidth: '40%', paddingHorizontal: 4, flexShrink: 1 },
   footer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -290,5 +308,9 @@ const styles = StyleSheet.create({
   },
   footerPrompt: { color: authColors.muted, fontSize: 15, lineHeight: 22, includeFontPadding: false },
   footerAction: { minHeight: 44, justifyContent: 'center' },
+  wrappingFooterAction: { maxWidth: '100%' },
   footerLink: { fontSize: 15.5, letterSpacing: -0.2, textDecorationLine: 'underline' },
+  urduFooterText: {
+    lineHeight: 40, letterSpacing: 0, textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true, maxWidth: '100%',
+  },
 });
