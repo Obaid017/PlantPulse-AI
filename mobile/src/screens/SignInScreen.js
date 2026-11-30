@@ -1,43 +1,86 @@
-import React, { useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
-import ScreenLayout from '../components/ScreenLayout';
+import React, { useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import AuthScreen, { AuthField, AuthPasswordField, authStyles, useAuthFonts } from '../components/AuthScreen';
 import PrimaryButton from '../components/PrimaryButton';
-import TextField from '../components/TextField';
-import Brand from '../components/Brand';
 import { useAuth } from '../context/AuthContext';
-import colors from '../constants/colors';
+import authCopy from '../locales/auth';
+import copy from '../locales/signIn';
 
 export default function SignInScreen({ navigation }) {
   const { signIn } = useAuth();
+  const fonts = useAuthFonts();
+  const passwordInput = useRef(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function handleSignIn() {
-    if (!email.trim() || !password) return Alert.alert('Missing details', 'Enter your email and password.');
+    if (busy) return;
+    if (!email.trim() || !password) return Alert.alert(copy.missingDetails, copy.enterCredentials);
     setBusy(true);
     try {
       await signIn(email.trim().toLowerCase(), password);
       // Navigation switches automatically when Supabase returns a session.
     } catch (error) {
-      Alert.alert('Unable to sign in', error.message || 'Please try again.');
+      Alert.alert(copy.unableToSignIn, error.message || copy.tryAgain);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <ScreenLayout>
-      <Brand small />
-      <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800', marginTop: 27, marginBottom: 8 }}>Welcome back</Text>
-      <Text style={{ color: colors.muted, fontSize: 16, marginBottom: 28 }}>Sign in to check your groundnut plants.</Text>
-      <TextField label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="you@example.com" />
-      <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry placeholder="Your password" />
-      <PrimaryButton title="Sign in" onPress={handleSignIn} loading={busy} />
-      <Pressable onPress={() => navigation.navigate('SignUp')} style={{ padding: 20, alignItems: 'center' }}>
-        <Text style={{ color: colors.green, fontWeight: '700', fontSize: 15 }}>No account? Create one</Text>
+    <AuthScreen
+      navigation={navigation}
+      title={copy.welcome}
+      fonts={fonts}
+      footerPrompt={copy.newToGroundnutGuard}
+      footerLabel={authCopy.createAccount}
+      onFooterPress={() => navigation.navigate('SignUp')}
+    >
+      <View style={styles.fields}>
+        <AuthField
+          label={authCopy.email}
+          placeholder={authCopy.emailPlaceholder}
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoComplete="email"
+          fonts={fonts}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordInput.current?.focus()}
+        />
+        <AuthPasswordField
+          placeholder={copy.passwordPlaceholder}
+          inputRef={passwordInput}
+          value={password}
+          onChangeText={setPassword}
+          autoComplete="current-password"
+          fonts={fonts}
+          returnKeyType="go"
+          onSubmitEditing={handleSignIn}
+        />
+      </View>
+      <Pressable
+        accessibilityRole="link"
+        disabled={busy}
+        onPress={() => navigation.navigate('ForgotPassword', { email: email.trim() })}
+        style={styles.forgotPassword}
+      >
+        <Text style={[authStyles.link, fonts.bold]}>{copy.forgotPassword}</Text>
       </Pressable>
-      <Text style={{ color: colors.muted, marginTop: 14, lineHeight: 23 }}>Forgotten password recovery will be added with email-link handling in the next authentication milestone.</Text>
-    </ScreenLayout>
+      <PrimaryButton
+        title={authCopy.signIn}
+        onPress={handleSignIn}
+        loading={busy}
+        style={authStyles.submit}
+        textStyle={[authStyles.submitText, fonts.bold]}
+      />
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  fields: { gap: 19 },
+  forgotPassword: { alignSelf: 'flex-end', marginTop: 10, minHeight: 44, justifyContent: 'center' },
+});

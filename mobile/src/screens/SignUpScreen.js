@@ -1,222 +1,199 @@
-
-import React, { useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
-
-import ScreenLayout from '../components/ScreenLayout';
+import React, { useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import AuthScreen, { AuthField, AuthPasswordField, authColors, authStyles, useAuthFonts } from '../components/AuthScreen';
 import PrimaryButton from '../components/PrimaryButton';
-import TextField from '../components/TextField';
-import Brand from '../components/Brand';
 import { useAuth } from '../context/AuthContext';
-import colors from '../constants/colors';
+import authCopy from '../locales/auth';
+import copy from '../locales/signUp';
+
+function signUpError(error) {
+  switch (error?.code) {
+    case 'email_exists':
+    case 'user_already_exists':
+      return { field: 'email', message: copy.existingAccount };
+    case 'email_address_invalid':
+      return { field: 'email', message: copy.invalidEmail };
+    case 'weak_password':
+      return { field: 'password', message: copy.weakPassword };
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return { field: 'form', message: copy.tooManyAttempts };
+    default:
+      return { field: 'form', message: error?.status === 429 ? copy.tooManyAttempts : copy.signUpFailed };
+  }
+}
+
+function PasswordRequirement({ met, label, font }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={[label, met ? copy.requirementMet : copy.requirementUnmet].join('. ')}
+      style={styles.requirement}
+    >
+      <View style={[styles.checkCircle, met && styles.checkedCircle]}>
+        {met && <Ionicons name="checkmark" size={13} color={authColors.white} />}
+      </View>
+      <Text style={[styles.requirementText, font]}>{label}</Text>
+    </View>
+  );
+}
 
 export default function SignUpScreen({ navigation }) {
   const { signUp } = useAuth();
-
+  const fonts = useAuthFonts();
+  const emailInput = useRef(null);
+  const passwordInput = useRef(null);
+  const signingUp = useRef(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [touched, setTouched] = useState({});
+  const [serverError, setServerError] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  const cleanName = name.trim();
+  const cleanEmail = email.trim().toLowerCase();
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
+  const meetsLength = password.length >= 8;
+  const meetsComposition = /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
+  const validPassword = meetsLength && meetsComposition;
+  const hasFieldError = serverError?.field === 'email' || serverError?.field === 'password';
+  const formValid = Boolean(cleanName) && validEmail && validPassword && !hasFieldError;
+
+  function markTouched(field) {
+    setTouched((current) => ({ ...current, [field]: true }));
+  }
+
+  function updateField(field, setValue, value) {
+    setValue(value);
+    setServerError((current) => current?.field === field || current?.field === 'form' ? null : current);
+  }
+
+  function goToSignIn() {
+    navigation.navigate('SignIn');
+  }
+
   async function handleSignUp() {
+    if (!formValid || signingUp.current) return;
 
-    // 1. Check name and email
-    if (!name.trim() || !email.trim()) {
-      Alert.alert('Missing details', 'Enter your name and email.');
-      return;
-    }
-
-    // 2. Check email format
-    const cleanEmail = email.trim().toLowerCase();
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      Alert.alert('Invalid Email', 'Enter a valid email address.');
-      return;
-    }
-
-    // 3. Minimum 8 characters
-    if (password.length < 8) {
-      Alert.alert(
-        'Weak Password',
-        'Password must contain at least 8 characters.'
-      );
-      return;
-    }
-
-    // 4. At least one letter
-    if (!/[a-zA-Z]/.test(password)) {
-      Alert.alert(
-        'Weak Password',
-        'Password must contain at least one letter.'
-      );
-      return;
-    }
-
-    // 5. At least one number
-    if (!/[0-9]/.test(password)) {
-      Alert.alert(
-        'Weak Password',
-        'Password must contain at least one number.'
-      );
-      return;
-    }
-
-    // 6. Confirm passwords match
-    if (password !== confirmPassword) {
-      Alert.alert(
-        'Passwords do not match',
-        'Please enter the same password twice.'
-      );
-      return;
-    }
-
-    // 7. Register user in Supabase
+    signingUp.current = true;
     setBusy(true);
-
+    setServerError(null);
     try {
-      const data = await signUp(
-        name.trim(),
-        cleanEmail,
-        password
-      );
+      const data = await signUp(cleanName, cleanEmail, password);
 
-      // Email confirmation is enabled in Supabase
       if (!data.session) {
-        Alert.alert(
-          'Check Your Email',
-          'If this email can be registered, a verification link will be sent. If you already have an account, please sign in.',
-          [
-            {
-              text: 'OK',
-              onPress: () => navigation.navigate('SignIn'),
-            },
-          ]
-        );
+        Alert.alert(copy.checkEmail, copy.confirmationSent, [{ text: copy.ok, onPress: goToSignIn }]);
       }
-
+      // A session switches the navigator to the signed-in app.
     } catch (error) {
-
-      const message = error.message || '';
-
-      if (message.toLowerCase().includes('password')) {
-        Alert.alert(
-          'Check Your Password',
-          'Use at least 8 characters with letters and numbers.'
-        );
-
-      } else if (message.toLowerCase().includes('rate limit')) {
-        Alert.alert(
-          'Please Wait',
-          'Too many attempts. Please try again later.'
-        );
-
-      } else {
-        Alert.alert(
-          'Sign Up Failed',
-          'Unable to create your account. Please check your details and try again.'
-        );
-
-        console.log('Sign up error:', message);
-      }
+      setServerError(signUpError(error));
     } finally {
+      signingUp.current = false;
       setBusy(false);
     }
   }
 
+  const nameError = touched.name && !cleanName ? copy.requiredName : null;
+  const emailError = touched.email && !validEmail ? (cleanEmail ? copy.invalidEmail : copy.requiredEmail) : null;
+  const passwordError = touched.password && !validPassword ? (password ? copy.invalidPassword : copy.requiredPassword) : null;
+
   return (
-    <ScreenLayout>
-      <Brand small />
-
-      <Text
-        style={{
-          color: colors.text,
-          fontSize: 30,
-          fontWeight: '800',
-          marginTop: 22,
-          marginBottom: 8,
-        }}
-      >
-        Create an account
-      </Text>
-
-      <Text
-        style={{
-          color: colors.muted,
-          fontSize: 16,
-          marginBottom: 22,
-        }}
-      >
-        Start taking better care of your groundnut crop.
-      </Text>
-
-      <TextField
-        label="Your name"
-        value={name}
-        onChangeText={setName}
-        placeholder="Full name"
-      />
-
-      <TextField
-        label="Email address"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        placeholder="you@example.com"
-      />
-
-      <TextField
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        placeholder="At least 8 characters"
-        secureTextEntry
-      />
-      <Text
-      style={{
-        color: colors.muted,
-        fontSize: 14,
-        marginBottom: 15,
-      }}
+    <AuthScreen
+      navigation={navigation}
+      title={copy.title}
+      fonts={fonts}
+      compact
+      footerPrompt={copy.alreadyHaveAccount}
+      footerLabel={authCopy.signIn}
+      onFooterPress={goToSignIn}
     >
-      Use 8 or more characters with letters and numbers.
-
-      {'\n'}
-
-      پاس ورڈ میں انگریزی حروف اور نمبر استعمال کریں۔
-    </Text>
-
-      
-
-      <TextField
-        label="Confirm password"
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        secureTextEntry
-      />
-
+      <View style={styles.fields}>
+        <AuthField
+          label={copy.name}
+          placeholder={copy.namePlaceholder}
+          value={name}
+          onChangeText={(value) => updateField('name', setName, value)}
+          onBlur={() => markTouched('name')}
+          autoCapitalize="words"
+          autoComplete="name"
+          fonts={fonts}
+          editable={!busy}
+          error={nameError}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => emailInput.current?.focus()}
+        />
+        <AuthField
+          label={authCopy.email}
+          placeholder={authCopy.emailPlaceholder}
+          inputRef={emailInput}
+          value={email}
+          onChangeText={(value) => updateField('email', setEmail, value)}
+          onBlur={() => markTouched('email')}
+          keyboardType="email-address"
+          autoComplete="email"
+          fonts={fonts}
+          editable={!busy}
+          error={serverError?.field === 'email' ? serverError.message : emailError}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordInput.current?.focus()}
+        />
+        <AuthPasswordField
+          placeholder={copy.passwordPlaceholder}
+          inputRef={passwordInput}
+          value={password}
+          onChangeText={(value) => updateField('password', setPassword, value)}
+          onBlur={() => markTouched('password')}
+          autoComplete="new-password"
+          fonts={fonts}
+          editable={!busy}
+          error={serverError?.field === 'password' ? serverError.message : passwordError}
+          returnKeyType="go"
+          onSubmitEditing={handleSignUp}
+        />
+      </View>
+      <View style={styles.checklist}>
+        <PasswordRequirement met={meetsLength} label={copy.lengthRequirement} font={fonts.regular} />
+        <PasswordRequirement met={meetsComposition} label={copy.compositionRequirement} font={fonts.regular} />
+      </View>
+      {serverError?.field === 'form' && (
+        <Text accessibilityLiveRegion="polite" style={[authStyles.error, fonts.regular]}>{serverError.message}</Text>
+      )}
       <PrimaryButton
-        title="Create account"
+        title={authCopy.createAccount}
         onPress={handleSignUp}
+        disabled={!formValid}
         loading={busy}
+        style={[authStyles.submit, styles.submit]}
+        textStyle={[authStyles.submitText, fonts.bold]}
       />
-
-      <Pressable
-        onPress={() => navigation.navigate('SignIn')}
-        style={{
-          padding: 18,
-          alignItems: 'center',
-        }}
-      >
-        <Text
-          style={{
-            color: colors.green,
-            fontWeight: '700',
-          }}
-        >
-          Already have an account? Sign in
-        </Text>
-      </Pressable>
-    </ScreenLayout>
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  fields: { gap: 16 },
+  checklist: { marginTop: 13, gap: 2 },
+  requirement: { minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  checkCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: '#A0AFA4',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkedCircle: { borderColor: authColors.green, backgroundColor: authColors.green },
+  requirementText: {
+    flexShrink: 1,
+    color: authColors.muted,
+    fontSize: 14,
+    lineHeight: 22,
+    includeFontPadding: false,
+  },
+  submit: { marginTop: 18 },
+});

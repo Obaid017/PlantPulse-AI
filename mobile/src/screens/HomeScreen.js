@@ -1,257 +1,222 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import ScreenLayout from '../components/ScreenLayout';
-import Brand from '../components/Brand';
+import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
 import RecentScanCard from '../components/RecentScanCard';
-import { getScanHistory, reportNavigationParams } from '../services/scanHistoryService';
-import colors from '../constants/colors';
 import { useAuth } from '../context/AuthContext';
+import copy from '../locales/home';
+import { getScanHistory } from '../services/scanHistoryService';
+
+const palette = {
+  background: '#F4F8F5',
+  white: '#FFFFFF',
+  green: '#16803C',
+  greenHighlight: '#1D8B44',
+  mint: '#E6F4EA',
+  thumbnail: '#D3E9DA',
+  text: '#1A2B20',
+  muted: '#4A5C50',
+  border: '#E3EAE4',
+  tip: '#FFF6E0',
+  tipTitle: '#7A4F00',
+  tipText: '#40300F',
+};
+
+const recentScanLimit = 3;
+
+function SectionHeading({ title, action, actionLabel, onPress, fonts }) {
+  return (
+    <View style={styles.sectionHeading}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, fonts.extraBold]}>{title}</Text>
+      <Pressable accessibilityRole="link" accessibilityLabel={actionLabel} onPress={onPress} style={styles.sectionAction}>
+        <Text style={[styles.link, fonts.bold]}>{action}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function HomeScreen({ navigation }) {
   const { session } = useAuth();
-  const [recentScans, setRecentScans] = useState([]);
-  const [loadingScans, setLoadingScans] = useState(true);
-  const [scanError, setScanError] = useState(false);
+  const userId = session?.user?.id;
+  const firstName = getFirstName(session?.user);
+  const fonts = useMainFonts();
+  const [scanState, setScanState] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
-  const loadRecentScans = useCallback(async () => {
-    if (!session?.user?.id) return;
-    setLoadingScans(true);
-    setScanError(false);
-    try {
-      const scans = await getScanHistory(session.user.id, 3);
-      setRecentScans(scans);
-    } catch (error) {
-      console.warn('Recent checks could not load:', error.message);
-      setScanError(true);
-    } finally {
-      setLoadingScans(false);
-    }
-  }, [session?.user?.id]);
+  useFocusEffect(useCallback(() => {
+    if (!userId) return;
+    let active = true;
+    setScanState({ userId, status: 'loading' });
 
-  // Refresh when the farmer returns to Home.
-  useFocusEffect(useCallback(() => { loadRecentScans(); }, [loadRecentScans]));
+    getScanHistory(userId, recentScanLimit).then((scans) => {
+      if (active) setScanState({ userId, status: 'ready', scans: scans.slice(0, recentScanLimit) });
+    }).catch(() => {
+      if (active) setScanState({ userId, status: 'error' });
+    });
+
+    return () => { active = false; };
+  }, [userId, loadAttempt]));
+
+  const currentScans = scanState?.userId === userId ? scanState : null;
+  const loading = Boolean(userId) && (!currentScans || currentScans.status === 'loading');
 
   function openReport(scan) {
-    navigation.getParent()?.navigate(
-      'SavedScanDetail',
-      {
-        scanId: scan.id,
-      }
-    );  }
-
-  const fullName = session?.user?.user_metadata?.full_name || 'Farmer';
-  const firstName = fullName.trim().split(' ')[0] || 'Farmer';
-
-  function openScan() {
-    navigation.navigate('Scan');
+    navigation.getParent()?.navigate('SavedScanDetail', { scanId: scan.id });
   }
 
   return (
-    <ScreenLayout>
-      <Brand small />
+    <View style={styles.screen}>
+      <MainHeader firstName={firstName} fonts={fonts} navigation={navigation} />
 
-      <Text style={{
-        color: colors.green,
-        fontSize: 12,
-        fontWeight: '800',
-        letterSpacing: 2,
-        marginTop: 8,
-      }}>
-        WELCOME BACK
-      </Text>
-      <Text style={{
-        color: colors.text,
-        fontSize: 30,
-        lineHeight: 38,
-        fontWeight: '800',
-        marginTop: 8,
-      }}>
-        Hello, {firstName}!
-      </Text>
-      <Text style={{
-        color: colors.muted,
-        fontSize: 16,
-        lineHeight: 24,
-        marginTop: 6,
-        marginBottom: 24,
-      }}>
-        Keep your groundnut plants healthy, one leaf at a time.
-      </Text>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.column, styles.content]}>
+        <Text accessibilityRole="header" style={[styles.greeting, fonts.extraBold]}>{copy.greeting(firstName)}</Text>
+        <Text style={[styles.introduction, fonts.regular]}>{copy.introduction}</Text>
 
-      {/* Main action: the most important task for a farmer. */}
-      <View style={{
-        backgroundColor: colors.forest,
-        borderRadius: 27,
-        padding: 25,
-        marginBottom: 26,
-        overflow: 'hidden',
-      }}>
-        <View style={{
-          width: 180,
-          height: 180,
-          borderRadius: 90,
-          backgroundColor: '#24533F',
-          position: 'absolute',
-          right: -72,
-          top: -70,
-        }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{
-            color: colors.lime,
-            fontSize: 12,
-            fontWeight: '800',
-            letterSpacing: 1,
-          }}>
-            GROUNDNUT LEAF CHECK
-          </Text>
-        </View>
-        <Text style={{
-          color: colors.white,
-          fontSize: 30,
-          lineHeight: 38,
-          fontWeight: '800',
-          marginTop: 20,
-        }}>
-          See a problem?{'\n'}Check your leaf.
-        </Text>
-        <Text style={{
-          color: '#E0EDE2',
-          fontSize: 16,
-          lineHeight: 24,
-          marginTop: 13,
-        }}>
-          Take a clear photo of a groundnut leaf to check for disease.
-        </Text>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Take a leaf photo"
-          onPress={openScan}
-          style={({ pressed }) => ({
-            backgroundColor: colors.lime,
-            borderRadius: 17,
-            minHeight: 58,
-            marginTop: 24,
-            paddingHorizontal: 16,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            opacity: pressed ? 0.85 : 1,
-          })}
-        >
-          <Text style={{ color: colors.forest, fontSize: 17, fontWeight: '800', flex: 1 }}>
-            Take a leaf photo
-          </Text>
-        </Pressable>
-        <Text style={{ color: '#E0EDE2', marginTop: 11, fontSize: 14 }}>
-          پتے کی تصویر لیں
-        </Text>
-      </View>
-
-      {/* Actual recent leaf checks, like the approved demo. */}
-      <View style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 12,
-      }}>
-        <View style={{ flexShrink: 1 }}>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800' }}>
-            Recent leaf checks
-          </Text>
-          <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>
-            پچھلی رپورٹس
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="See all past leaf checks"
-          onPress={() => navigation.navigate('History')}
-          style={{ paddingVertical: 12, paddingLeft: 12, flexDirection: 'row', alignItems: 'center' }}
-        >
-          <Text style={{ color: colors.green, fontSize: 15, fontWeight: '800' }}>View all</Text>
-        </Pressable>
-      </View>
-
-      {loadingScans ? (
-        <View style={{ paddingVertical: 26 }}><ActivityIndicator color={colors.green} /></View>
-      ) : scanError ? (
-        <View style={{ backgroundColor: colors.white, borderRadius: 18, padding: 18, marginBottom: 18 }}>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>Reports could not load</Text>
-          <Text style={{ color: colors.muted, fontSize: 14, marginTop: 6 }}>Please try again.</Text>
-          <Pressable onPress={loadRecentScans} style={{ paddingVertical: 12 }} accessibilityRole="button">
-            <Text style={{ color: colors.green, fontWeight: '800' }}>Try again</Text>
+        <View style={styles.hero}>
+          <View pointerEvents="none" style={styles.heroCircle} />
+          <Text accessibilityRole="header" style={[styles.heroTitle, fonts.extraBold]}>{copy.checkHeading}</Text>
+          <Text style={[styles.heroDescription, fonts.regular]}>{copy.checkDescription}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.checkLeaf}
+            onPress={() => navigation.navigate('Scan')}
+            style={({ pressed }) => [styles.checkButton, pressed && styles.pressed]}
+          >
+            <Ionicons name="camera-outline" size={22} color={palette.green} />
+            <Text style={[styles.checkButtonText, fonts.extraBold]}>{copy.checkLeaf}</Text>
           </Pressable>
         </View>
-      ) : recentScans.length > 0 ? (
-        <View style={{ marginBottom: 18 }}>
-          {recentScans.map((scan) => (
+
+        <SectionHeading
+          title={copy.recentChecks}
+          action={copy.viewAll}
+          actionLabel={copy.viewAllChecks}
+          onPress={() => navigation.navigate('History')}
+          fonts={fonts}
+        />
+        {loading ? (
+          <ActivityIndicator color={palette.green} style={styles.loading} />
+        ) : currentScans?.status === 'error' ? (
+          <View style={[styles.card, styles.errorCard]}>
+            <Text style={[styles.cardTitle, fonts.bold]}>{copy.loadError}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setLoadAttempt((attempt) => attempt + 1)}
+              style={styles.sectionAction}
+            >
+              <Text style={[styles.link, fonts.bold]}>{copy.retry}</Text>
+            </Pressable>
+          </View>
+        ) : currentScans?.scans?.length ? (
+          currentScans.scans.map((scan) => (
             <RecentScanCard key={scan.id} scan={scan} onPress={() => openReport(scan)} />
-          ))}
+          ))
+        ) : (
+          <View style={[styles.card, styles.emptyCard]}>
+            <View style={styles.leafTile}>
+              <Ionicons name="leaf" size={22} color={palette.green} />
+            </View>
+            <View style={styles.cardCopy}>
+              <Text style={[styles.cardTitle, fonts.bold]}>{copy.noChecks}</Text>
+              <Text style={[styles.emptyDescription, fonts.regular]}>{copy.noChecksDescription}</Text>
+            </View>
+          </View>
+        )}
+
+        <View style={styles.tip}>
+          <Text style={[styles.tipTitle, fonts.extraBold]}>{copy.tip}</Text>
+          <Text style={[styles.tipDescription, fonts.regular]}>{copy.tipDescription}</Text>
         </View>
-      ) : (
-        <View style={{
-          backgroundColor: colors.white,
-          borderColor: colors.border,
-          borderWidth: 1,
-          borderRadius: 20,
-          padding: 20,
-          marginBottom: 18,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }}>No checks yet</Text>
-            <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21, marginTop: 4 }}>
-              Your leaf reports will appear here after you check a plant.
-            </Text>
+
+        <SectionHeading
+          title={copy.learn}
+          action={copy.seeAll}
+          actionLabel={copy.seeAllGuides}
+          onPress={() => navigation.navigate('Learn')}
+          fonts={fonts}
+        />
+        <View style={[styles.card, styles.videoCard]}>
+          <View style={styles.thumbnail}>
+            <View style={styles.playCircle}>
+              <Ionicons name="play" size={16} color={palette.green} />
+            </View>
+          </View>
+          <View style={styles.cardCopy}>
+            <Text style={[styles.cardTitle, fonts.bold]}>{copy.videoTitle}</Text>
+            <Text style={[styles.videoDescription, fonts.regular]}>{copy.videoDescription}</Text>
           </View>
         </View>
-      )}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => navigation.navigate('Community')}
-        style={({ pressed }) => ({
-          flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white,
-          borderColor: colors.border, borderWidth: 1, borderRadius: 19,
-          padding: 17, marginBottom: 6, opacity: pressed ? 0.8 : 1,
-        })}
-      >
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }}>Ask other farmers</Text>
-          <Text style={{ color: colors.muted, fontSize: 13 }}>دوسرے کسانوں سے پوچھیں</Text>
-        </View>
-      </Pressable>
-
-      <View style={{
-        backgroundColor: colors.white,
-        borderColor: colors.border,
-        borderWidth: 1,
-        borderRadius: 20,
-        padding: 18,
-        marginTop: 24,
-      }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>
-            Helpful tip
-          </Text>
-        </View>
-        <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 23, marginTop: 10 }}>
-          For a clearer leaf photo, use daylight and keep the whole leaf in view.
-        </Text>
-      </View>
-
-      <Text style={{
-        fontSize: 12,
-        color: colors.muted,
-        lineHeight: 19,
-        marginTop: 18,
-        marginBottom: 4,
-      }}>
-        PlantPulse AI is designed for groundnut leaves. If a plant looks seriously unwell, ask a local agriculture expert for advice.
-      </Text>
-    </ScreenLayout>
+      </ScrollView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: palette.background },
+  scroll: { flex: 1 },
+  column: { width: '100%', maxWidth: 580, alignSelf: 'center' },
+  content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16 },
+  greeting: {
+    color: palette.text, fontSize: 26, fontWeight: '800', lineHeight: 34,
+    letterSpacing: -0.6, includeFontPadding: false,
+  },
+  introduction: { color: palette.muted, fontSize: 15.5, lineHeight: 21, marginTop: 4, includeFontPadding: false },
+  hero: { marginTop: 14, padding: 20, borderRadius: 24, backgroundColor: palette.green, overflow: 'hidden' },
+  heroCircle: {
+    position: 'absolute', top: -52, right: -40, width: 170,
+    height: 170, borderRadius: 85, backgroundColor: palette.greenHighlight,
+  },
+  heroTitle: {
+    color: palette.white, fontSize: 24, fontWeight: '800', lineHeight: 30,
+    letterSpacing: -0.55, includeFontPadding: false,
+  },
+  heroDescription: {
+    color: palette.white, fontSize: 15.5, lineHeight: 21,
+    marginTop: 6, maxWidth: 265, includeFontPadding: false,
+  },
+  checkButton: {
+    marginTop: 14, minHeight: 54, borderRadius: 16, paddingHorizontal: 14,
+    paddingVertical: 8, backgroundColor: palette.white, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: 12,
+  },
+  checkButtonText: {
+    color: palette.green, fontSize: 18, fontWeight: '800', lineHeight: 24,
+    includeFontPadding: false, flexShrink: 1,
+  },
+  pressed: { opacity: 0.85 },
+  sectionHeading: {
+    minHeight: 44, marginTop: 13, gap: 10, flexDirection: 'row',
+    justifyContent: 'space-between', alignItems: 'center',
+  },
+  sectionTitle: {
+    flexShrink: 1, color: palette.text, fontSize: 19, fontWeight: '800',
+    lineHeight: 24, letterSpacing: -0.3, includeFontPadding: false,
+  },
+  sectionAction: { minHeight: 44, justifyContent: 'center' },
+  link: { color: palette.green, fontSize: 16, fontWeight: '700', lineHeight: 22, includeFontPadding: false },
+  loading: { minHeight: 88 },
+  card: { backgroundColor: palette.white, borderWidth: 1, borderColor: palette.border, borderRadius: 20 },
+  emptyCard: { paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cardCopy: { flex: 1 },
+  leafTile: {
+    width: 46, height: 46, borderRadius: 14, backgroundColor: palette.mint,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  cardTitle: { color: palette.text, fontSize: 16, fontWeight: '700', lineHeight: 21, includeFontPadding: false },
+  emptyDescription: { marginTop: 2, color: palette.muted, fontSize: 14.5, lineHeight: 19, includeFontPadding: false },
+  errorCard: { paddingTop: 16, paddingHorizontal: 16, alignItems: 'flex-start' },
+  tip: { marginTop: 16, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20, backgroundColor: palette.tip },
+  tipTitle: { color: palette.tipTitle, fontSize: 14, fontWeight: '800', lineHeight: 20, includeFontPadding: false },
+  tipDescription: { marginTop: 2, color: palette.tipText, fontSize: 15.5, lineHeight: 21, includeFontPadding: false },
+  videoCard: { padding: 9, gap: 14, flexDirection: 'row', alignItems: 'center' },
+  thumbnail: {
+    width: 112, maxWidth: '34%', height: 80, borderRadius: 14,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: palette.thumbnail,
+  },
+  playCircle: {
+    width: 40, height: 40, borderRadius: 20, backgroundColor: palette.white,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  videoDescription: { marginTop: 5, color: palette.muted, fontSize: 13.5, lineHeight: 18, includeFontPadding: false },
+});

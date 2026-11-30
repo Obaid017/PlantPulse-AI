@@ -1,381 +1,370 @@
-import { prepareLeafPhoto } from '../services/imageProcessingService';
-import { saveCompletedScan } from '../services/scanSaveService';
-import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-
-import ScreenLayout from '../components/ScreenLayout';
-import DiagnosisResultScreen from './DiagnosisResultScreen';
+import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import PrimaryButton from '../components/PrimaryButton';
+import { useAuth } from '../context/AuthContext';
+import copy from '../locales/scan';
+import { prepareLeafPhoto } from '../services/imageProcessingService';
 import { predictLeaf } from '../services/predictionService';
+import { saveCompletedScan } from '../services/scanSaveService';
+import AnalysingScreen from './AnalysingScreen';
+import DiagnosisResultScreen from './DiagnosisResultScreen';
 
-const GREEN = '#183D2B';
-const MUTED = '#64756B';
+const palette = {
+  background: '#F4F8F5',
+  white: '#FFFFFF',
+  green: '#16803C',
+  mint: '#E6F4EA',
+  text: '#1A2B20',
+  muted: '#4A5C50',
+  border: '#E3EAE4',
+  frameBorder: '#ADC5B5',
+  disabled: '#DFE8E1',
+  disabledText: '#53665A',
+};
 
-export default function ScanScreen({ navigation }) {
-  const [photo, setPhoto] = useState(null);
-  const [prediction, setPrediction] = useState(null);
-  const [checking, setChecking] = useState(false);
+const pickerOptions = {
+  mediaTypes: ['images'],
+  allowsEditing: false,
+  quality: 0.85,
+};
 
-  async function choosePhoto(source) {
-    try {
-      let result;
+function PhotoButton({ label, icon, onPress, disabled, secondary, font }) {
+  const color = secondary ? palette.green : palette.white;
 
-      if (source === 'camera') {
-        const permission =
-          await ImagePicker.requestCameraPermissionsAsync();
-
-        if (!permission.granted) {
-          Alert.alert(
-            'Camera Permission',
-            'Please allow camera access to take a leaf photo.'
-          );
-          return;
-        }
-
-        result = await ImagePicker.launchCameraAsync({
-          mediaTypes: ['images'],
-          allowsEditing: false,
-          quality: 0.85,
-        });
-      } else {
-        result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ['images'],
-          allowsEditing: false,
-          quality: 0.85,
-        });
-      }
-
-      if (!result.canceled && result.assets?.length) {
-        const preparedPhoto = await prepareLeafPhoto(
-          result.assets[0]
-        );
-
-        setPhoto(preparedPhoto);
-        setPrediction(null);
-      }
-    } catch (error) {
-      console.error('Photo selection:', error);
-
-      Alert.alert(
-        'Photo Unavailable',
-        'Could not open the photo. Please try again.'
-      );
-    }
-  }
-
-  
-async function checkPlant() {
-  if (!photo || checking) return;
-
-  setChecking(true);
-
-  try {
-    // 1. Get real prediction from FastAPI
-    const result = await predictLeaf(photo);
-
-    // 2. Show the result, even if saving later fails
-    setPrediction(result);
-
-    // 3. Save successful reports to Supabase
-    if (result.status === 'healthy' ||
-        result.status === 'diseased') {
-
-      try {
-        await saveCompletedScan(photo, result);
-        console.log('Scan saved successfully');
-
-      } catch (saveError) {
-        console.error('Could not save report:', saveError);
-
-        Alert.alert(
-          'Report Not Saved',
-          'Your plant check is ready, but we could not save it to Past Checks. Please check your connection.'
-        );
-      }
-    }
-
-  } catch (error) {
-    Alert.alert(
-      'Could Not Check Your Plant',
-      error.message || 'Please try again.'
-    );
-
-  } finally {
-    setChecking(false);
-  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.photoButton,
+        secondary && styles.galleryButton,
+        (disabled || pressed) && styles.faded,
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={color} />
+      <Text style={[styles.photoButtonText, { color }, font]}>{label}</Text>
+    </Pressable>
+  );
 }
 
+export default function ScanScreen({ navigation, route }) {
+  const { session } = useAuth();
+  const isFocused = useIsFocused();
+  const fonts = useMainFonts();
+  const operation = useRef(null);
+  const [photo, setPhoto] = useState(null);
+  const [liveReport, setLiveReport] = useState(null);
+  const [activity, setActivity] = useState(null);
+  const [analysis, setAnalysis] = useState(null);
+  const busy = activity !== null;
+  const startFresh = route?.params?.resetScan;
 
-  function checkAnotherLeaf() {
+  const resetScan = useCallback(() => {
+    operation.current = null;
+    setActivity(null);
+    setAnalysis(null);
+    setLiveReport(null);
     setPhoto(null);
-    setPrediction(null);
+  }, []);
+
+  useEffect(() => {
+    if (!startFresh) return;
+    resetScan();
+    navigation.setParams({ resetScan: false });
+  }, [navigation, resetScan, startFresh]);
+
+  const pickPhoto = useCallback(async (pick) => {
+    if (operation.current) return;
+    const request = {};
+    operation.current = request;
+    setActivity('photo');
+
+    try {
+      const result = await pick();
+      if (!result || result.canceled || operation.current !== request) return;
+      if (!result.assets?.length) throw new Error(copy.chooseAnother);
+
+      const preparedPhoto = await prepareLeafPhoto(result.assets[0]);
+      if (operation.current !== request) return;
+
+      setPhoto(preparedPhoto);
+    } catch {
+      if (operation.current === request) {
+        Alert.alert(copy.photoUnavailable, copy.chooseAnother);
+      }
+    } finally {
+      if (operation.current === request) {
+        operation.current = null;
+        setActivity(null);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      pickPhoto(ImagePicker.getPendingResultAsync);
+    }
+    return () => { operation.current = null; };
+  }, [pickPhoto]);
+
+  function takePhoto() {
+    return pickPhoto(async () => {
+      let permission = await ImagePicker.getCameraPermissionsAsync();
+      if (!permission.granted && permission.canAskAgain) {
+        permission = await ImagePicker.requestCameraPermissionsAsync();
+      }
+      if (permission.granted) return ImagePicker.launchCameraAsync(pickerOptions);
+
+      if (permission.canAskAgain) {
+        Alert.alert(copy.cameraPermission, copy.allowCamera);
+      } else {
+        Alert.alert(copy.cameraPermission, copy.cameraSettings, [
+          { text: copy.cancel, style: 'cancel' },
+          {
+            text: copy.openSettings,
+            onPress: () => Linking.openSettings().catch(() => {
+              Alert.alert(copy.cameraPermission, copy.settingsUnavailable);
+            }),
+          },
+        ]);
+      }
+      return null;
+    });
+  }
+
+  async function checkPlant() {
+    if (!photo || operation.current) return;
+    const request = {};
+    operation.current = request;
+    setActivity('checking');
+    setAnalysis({ error: null });
+
+    let result;
+    try {
+      result = await predictLeaf(photo);
+      if (operation.current !== request) return;
+    } catch (error) {
+      if (operation.current === request) {
+        setAnalysis({ error: error?.message || '' });
+      }
+      return;
+    } finally {
+      if (operation.current === request) {
+        operation.current = null;
+        setActivity(null);
+      }
+    }
+
+    const opened = {
+      data: {
+        ...result,
+        images: { overlay: result.affected_overlay, heatmap: result.concentration_heatmap },
+      },
+      savedId: null,
+      saveFailed: false,
+    };
+    setAnalysis(null);
+    setLiveReport(opened);
+
+    if (result.status === 'healthy' || result.status === 'diseased') {
+      try {
+        const saved = await saveCompletedScan(photo, result);
+        if (saved?.id) {
+          setLiveReport((current) => current === opened ? { ...current, savedId: saved.id } : current);
+        }
+      } catch {
+        setLiveReport((current) => current === opened ? { ...current, saveFailed: true } : current);
+      }
+    }
+  }
+
+  function cancelAnalysis() {
+    operation.current = null;
+    setActivity(null);
+    setAnalysis(null);
+  }
+
+  function closeReport() {
+    setLiveReport(null);
   }
 
   return (
-    <ScreenLayout>
-      {prediction ? (
-        <DiagnosisResultScreen
-          prediction={prediction}
-          photoUri={photo.uri}
-          onCheckAnother={checkAnotherLeaf}
-          onViewTreatment={() => navigation.getParent()?.navigate('Treatment', {
-            diseaseName: prediction.disease_name,
-            status: prediction.status,
-            severityLevel: prediction.severity_level,
-            severityPercent: prediction.severity_percent,
-          })}
-          onShareCommunity={() => Alert.alert(
-            'Community Coming Soon',
-            'You will be able to share leaf photos and ask other farmers for help when the Community Hub is ready. Nothing has been shared.',
-            [{ text: 'OK' }]
-          )}
-        />
-      ) : (
-        <View style={styles.container}>
-          <Text style={styles.heading}>Check Your Plant</Text>
-          <Text style={styles.subtitle}>
-            Take or choose a clear photo of a groundnut leaf.
-          </Text>
-          <Text style={styles.urdu}>
-            مونگ پھلی کے پتے کی صاف تصویر لیں۔
-          </Text>
+    <View style={styles.screen}>
+      <MainHeader firstName={getFirstName(session?.user)} fonts={fonts} navigation={navigation} compact />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <Text accessibilityRole="header" style={[styles.heading, fonts.extraBold]}>{copy.title}</Text>
+        <Text style={[styles.description, fonts.regular]}>{copy.description}</Text>
 
+        <View style={[styles.frame, photo && styles.photoFrame]}>
           {photo ? (
-            <View style={styles.photoCard}>
-              <Image
-                source={{ uri: photo.uri }}
-                style={styles.preview}
-                resizeMode="contain"
-              />
-
-              <Pressable
-                onPress={() => setPhoto(null)}
-                disabled={checking}
-                style={styles.removeButton}
-              >
-                <Text style={styles.removeText}>
-                  Remove Photo
-                </Text>
-              </Pressable>
-            </View>
+            <Image
+              source={{ uri: photo.uri }}
+              style={styles.preview}
+              resizeMode="contain"
+              accessible
+              accessibilityLabel={copy.selectedPhoto}
+            />
           ) : (
-            <View style={styles.placeholder}>
-              <Text style={styles.placeholderTitle}>
-                Your leaf photo will appear here
-              </Text>
-              <Text style={styles.placeholderHint}>
-                Place the leaf in good light.
-              </Text>
-            </View>
-          )}
-
-          <Pressable
-            style={styles.photoButton}
-            disabled={checking}
-            onPress={() => choosePhoto('camera')}
-            accessibilityRole="button"
-          >
-            <Text style={styles.photoButtonText}>
-              Take Photo
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.galleryButton}
-            disabled={checking}
-            onPress={() => choosePhoto('gallery')}
-            accessibilityRole="button"
-          >
-            <Text style={styles.galleryButtonText}>
-              Choose From Gallery
-            </Text>
-          </Pressable>
-
-          <View style={styles.tips}>
-            <Text style={styles.tipsTitle}>
-              For a better result
-            </Text>
-            <Text style={styles.tipText}>
-              • Use good lighting.
-            </Text>
-            <Text style={styles.tipText}>
-              • Keep the whole leaf visible.
-            </Text>
-            <Text style={styles.tipText}>
-              • Avoid blurry photos.
-            </Text>
-          </View>
-
-          <Pressable
-            style={[
-              styles.checkButton,
-              (!photo || checking) && styles.disabledButton,
-            ]}
-            disabled={!photo || checking}
-            onPress={checkPlant}
-            accessibilityRole="button"
-          >
-            {checking ? (
-              <View style={styles.loadingRow}>
-                <ActivityIndicator color={GREEN} />
-                <Text style={styles.checkButtonText}>
-                  Checking your plant...
-                </Text>
+            <>
+              <View pointerEvents="none" style={[styles.corner, styles.topLeft]} />
+              <View pointerEvents="none" style={[styles.corner, styles.topRight]} />
+              <View pointerEvents="none" style={[styles.corner, styles.bottomLeft]} />
+              <View pointerEvents="none" style={[styles.corner, styles.bottomRight]} />
+              <View style={styles.leafCircle}>
+                <Ionicons name="leaf" size={29} color={palette.green} />
               </View>
-            ) : (
-              <Text style={styles.checkButtonText}>
-                Check My Plant
-              </Text>
-            )}
-          </Pressable>
-
-          {checking && (
-            <Text style={styles.waitText}>
-              Please keep this screen open while we check your leaf.
-            </Text>
+              <Text style={[styles.placeholder, fonts.bold]}>{copy.previewPlaceholder}</Text>
+            </>
           )}
         </View>
+
+        <View style={styles.photoActions}>
+          <PhotoButton
+            label={photo ? copy.retake : copy.takePhoto}
+            icon="camera-outline"
+            onPress={takePhoto}
+            disabled={busy}
+            font={fonts.extraBold}
+          />
+          <PhotoButton
+            label={copy.fromGallery}
+            icon="image-outline"
+            onPress={() => pickPhoto(() => ImagePicker.launchImageLibraryAsync(pickerOptions))}
+            disabled={busy}
+            secondary
+            font={fonts.extraBold}
+          />
+        </View>
+        {photo && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => { if (!operation.current) resetScan(); }}
+            style={styles.removeButton}
+          >
+            <Text style={[styles.removeText, fonts.bold]}>{copy.remove}</Text>
+          </Pressable>
+        )}
+        {activity === 'photo' && (
+          <Text accessibilityLiveRegion="polite" style={[styles.progressText, fonts.regular]}>{copy.preparing}</Text>
+        )}
+
+        <View style={styles.tipsCard}>
+          <Text accessibilityRole="header" style={[styles.tipsTitle, fonts.extraBold]}>{copy.clearResult}</Text>
+          <View style={styles.tips}>
+            {copy.tips.map((tip) => (
+              <View key={tip} style={styles.tip}>
+                <View style={styles.tipIcon}>
+                  <Ionicons name="checkmark" size={16} color={palette.green} />
+                </View>
+                <Text style={[styles.tipText, fonts.regular]}>{tip}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <PrimaryButton
+          title={copy.checkDisease}
+          disabled={!photo || busy}
+          onPress={checkPlant}
+          style={[styles.checkButton, !photo && styles.disabledButton]}
+          textStyle={[styles.checkText, fonts.extraBold, !photo && styles.disabledText]}
+        />
+      </ScrollView>
+      {isFocused && (analysis || liveReport) && (
+        <Modal
+          visible
+          presentationStyle="fullScreen"
+          statusBarTranslucent
+          navigationBarTranslucent
+          onRequestClose={liveReport ? closeReport : cancelAnalysis}
+        >
+          {liveReport ? (
+            <DiagnosisResultScreen
+              report={liveReport.data}
+              savedId={liveReport.savedId}
+              saveFailed={liveReport.saveFailed}
+              onBack={closeReport}
+              onCheckAnother={resetScan}
+              onViewTreatment={(params) => navigation.getParent()?.navigate('Treatment', params)}
+            />
+          ) : (
+            <AnalysingScreen photo={photo} error={analysis.error} onCancel={cancelAnalysis} onRetry={checkPlant} />
+          )}
+        </Modal>
       )}
-    </ScreenLayout>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingBottom: 30,
+  screen: { flex: 1, backgroundColor: palette.background },
+  scroll: { flex: 1 },
+  content: {
+    width: '100%', maxWidth: 580, alignSelf: 'center',
+    paddingHorizontal: 20, paddingTop: 17, paddingBottom: 22,
   },
   heading: {
-    color: GREEN,
-    fontSize: 29,
-    fontWeight: '800',
-    marginTop: 12,
-    marginBottom: 10,
+    color: palette.text, fontSize: 26, fontWeight: '800', lineHeight: 34,
+    letterSpacing: -0.6, includeFontPadding: false,
   },
-  subtitle: {
-    color: MUTED,
-    fontSize: 16,
-    lineHeight: 24,
+  description: { color: palette.muted, fontSize: 15.5, lineHeight: 21, marginTop: 4, includeFontPadding: false },
+  frame: {
+    minHeight: 216, marginTop: 14, padding: 24, overflow: 'hidden',
+    borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 24, borderColor: palette.frameBorder,
+    backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center', gap: 9,
   },
-  urdu: {
-    color: GREEN,
-    fontSize: 15,
-    marginTop: 8,
-    marginBottom: 20,
+  photoFrame: { height: 216, padding: 0, borderStyle: 'solid', borderColor: palette.border },
+  preview: { width: '100%', height: '100%' },
+  corner: { position: 'absolute', width: 29, height: 29, borderColor: palette.green },
+  topLeft: { top: 14, left: 14, borderTopWidth: 3.5, borderLeftWidth: 3.5, borderTopLeftRadius: 8 },
+  topRight: { top: 14, right: 14, borderTopWidth: 3.5, borderRightWidth: 3.5, borderTopRightRadius: 8 },
+  bottomLeft: { bottom: 14, left: 14, borderBottomWidth: 3.5, borderLeftWidth: 3.5, borderBottomLeftRadius: 8 },
+  bottomRight: { bottom: 14, right: 14, borderBottomWidth: 3.5, borderRightWidth: 3.5, borderBottomRightRadius: 8 },
+  leafCircle: {
+    width: 64, height: 64, borderRadius: 32, backgroundColor: palette.mint,
+    justifyContent: 'center', alignItems: 'center',
   },
   placeholder: {
-    height: 230,
-    backgroundColor: '#E5EDE1',
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    marginBottom: 18,
+    color: palette.muted, fontSize: 16, fontWeight: '700', lineHeight: 22,
+    textAlign: 'center', includeFontPadding: false,
   },
-  placeholderTitle: {
-    color: GREEN,
-    fontSize: 17,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  placeholderHint: {
-    color: MUTED,
-    fontSize: 14,
-    marginTop: 8,
-  },
-  photoCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 12,
-    marginBottom: 18,
-  },
-  preview: {
-    width: '100%',
-    height: 230,
-    borderRadius: 14,
-    backgroundColor: '#E7EDE3',
-  },
-  removeButton: {
-    alignItems: 'center',
-    padding: 12,
-  },
-  removeText: {
-    color: '#AA4938',
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  photoActions: { flexDirection: 'row', gap: 12, marginTop: 16 },
   photoButton: {
-    backgroundColor: GREEN,
-    padding: 18,
-    borderRadius: 18,
-    alignItems: 'center',
-    marginBottom: 12,
+    flex: 1, minHeight: 56, borderRadius: 16, paddingVertical: 9, paddingHorizontal: 10,
+    flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: palette.green,
   },
-  photoButtonText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
+  galleryButton: { backgroundColor: palette.white, borderWidth: 1.5, borderColor: palette.green },
+  photoButtonText: { flexShrink: 1, fontSize: 16, fontWeight: '800', lineHeight: 22, textAlign: 'center', includeFontPadding: false },
+  faded: { opacity: 0.65 },
+  removeButton: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
+  removeText: { color: palette.green, fontSize: 15, fontWeight: '700' },
+  tipsCard: {
+    marginTop: 16, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20,
+    borderWidth: 1, borderColor: palette.border, backgroundColor: palette.white,
   },
-  galleryButton: {
-    borderColor: GREEN,
-    borderWidth: 1.5,
-    padding: 16,
-    borderRadius: 18,
-    alignItems: 'center',
-    marginBottom: 18,
+  tipsTitle: { color: palette.text, fontSize: 17, fontWeight: '800', lineHeight: 22, includeFontPadding: false },
+  tips: { gap: 10, marginTop: 8 },
+  tip: { minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tipIcon: {
+    height: 22, width: 22, borderRadius: 11, backgroundColor: palette.mint,
+    alignItems: 'center', justifyContent: 'center',
   },
-  galleryButtonText: {
-    color: GREEN,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  tips: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 18,
-  },
-  tipsTitle: {
-    color: GREEN,
-    fontSize: 17,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
-  tipText: {
-    color: MUTED,
-    fontSize: 15,
-    marginBottom: 6,
-  },
+  tipText: { flex: 1, color: palette.muted, fontSize: 15.5, lineHeight: 20, includeFontPadding: false },
   checkButton: {
-    backgroundColor: '#E5F0A5',
-    padding: 19,
-    alignItems: 'center',
-    borderRadius: 18,
+    minHeight: 58, marginTop: 16, marginBottom: 0, borderRadius: 18,
+    paddingVertical: 8, backgroundColor: palette.green,
   },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  checkButtonText: {
-    color: GREEN,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-  },
-  waitText: {
-    color: MUTED,
-    textAlign: 'center',
-    fontSize: 13,
-    marginTop: 12,
-  },
+  checkText: { fontSize: 18, fontWeight: '800', lineHeight: 24, textAlign: 'center', includeFontPadding: false },
+  disabledButton: { backgroundColor: palette.disabled, opacity: 1 },
+  disabledText: { color: palette.disabledText },
+  progressText: { marginTop: 8, color: palette.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

@@ -14,7 +14,7 @@ export default function TextField({ label, value, onChangeText, secureTextEntry 
         placeholderTextColor="#87978D"
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
-        autoCapitalize={keyboardType === 'email-address' ? 'none' : 'sentences'}
+        autoCapitalize={secureTextEntry || keyboardType === 'email-address' ? 'none' : 'sentences'}
         autoCorrect={false}
         style={{ height: 54, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, color: colors.text, paddingHorizontal: 15, fontSize: 16 }}
       />

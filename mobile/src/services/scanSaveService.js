@@ -167,24 +167,27 @@ export async function saveCompletedScan(photo, prediction) {
     throw error;
   }
 }
-export async function getSavedScanImages(scan) {
-  async function signedUrl(path) {
-    if (!path) return null;
+export async function getSavedScanImageUrl(path) {
+  if (!path || !supabase) return null;
 
+  try {
     const { data, error } = await supabase.storage
       .from(BUCKET)
       .createSignedUrl(path, 3600);
-
-    if (error) throw error;
-
-    return data.signedUrl;
+    return error ? null : data?.signedUrl || null;
+  } catch {
+    // A missing image should not prevent the saved scan details from opening.
+    return null;
   }
+}
 
-  return {
-    original: await signedUrl(scan.original_image_path),
-    overlay: await signedUrl(scan.affected_overlay_path),
-    heatmap: await signedUrl(scan.heatmap_path),
-  };
+export async function getSavedScanImages(scan) {
+  const [original, overlay, heatmap] = await Promise.all([
+    getSavedScanImageUrl(scan.original_image_path),
+    getSavedScanImageUrl(scan.affected_overlay_path),
+    getSavedScanImageUrl(scan.heatmap_path),
+  ]);
+  return { original, overlay, heatmap };
 }
 
 export async function getSavedScanDetail(scanId) {

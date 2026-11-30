@@ -15,6 +15,7 @@ import {
 } from '@react-navigation/bottom-tabs';
 
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../context/AuthContext';
 import { supabaseConfigured } from '../services/supabaseClient';
@@ -25,12 +26,14 @@ import SetupScreen from '../screens/SetupScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import SignInScreen from '../screens/SignInScreen';
 import SignUpScreen from '../screens/SignUpScreen';
+import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
+import ResetPasswordScreen from '../screens/ResetPasswordScreen';
 
 // Main farmer screens
 import HomeScreen from '../screens/HomeScreen';
 import ScanScreen from '../screens/ScanScreen';
 import HistoryScreen from '../screens/HistoryScreen';
-import CommunityScreen from '../screens/CommunityScreen';
+import LearnScreen from '../screens/LearnScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 
 // Result screens
@@ -42,12 +45,27 @@ const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 
 function MainTabs() {
+  const insets = useSafeAreaInsets();
   const icons = {
     Home: 'home-outline',
-    Scan: 'scan-outline',
+    Scan: 'camera-outline',
     History: 'time-outline',
-    Community: 'people-outline',
+    Learn: 'book-outline',
     Profile: 'person-outline',
+  };
+  const labeledTabOptions = {
+    tabBarLabelPosition: 'below-icon',
+    tabBarActiveTintColor: '#16803C',
+    tabBarInactiveTintColor: '#5C6D62',
+    tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+    tabBarIconStyle: { height: 32 },
+    tabBarStyle: {
+      height: 68 + insets.bottom,
+      paddingTop: 7,
+      paddingBottom: 8 + insets.bottom,
+      backgroundColor: colors.white,
+      borderTopColor: '#E3EAE4',
+    },
   };
 
   return (
@@ -69,24 +87,44 @@ function MainTabs() {
           backgroundColor: colors.white,
         },
 
-        tabBarIcon: ({ color, size }) => (
-          <Ionicons
-            name={icons[route.name]}
-            size={size}
-            color={color}
-          />
-        ),
+        tabBarIcon: ({ color, size, focused }) => {
+          const icon = <Ionicons name={icons[route.name]} size={size} color={color} />;
+          return focused ? (
+            <View style={{
+              width: 60,
+              height: 32,
+              borderRadius: 16,
+              backgroundColor: '#E6F4EA',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+              {icon}
+            </View>
+          ) : icon;
+        },
       })}
     >
       <Tabs.Screen
         name="Home"
         component={HomeScreen}
+        options={{
+          tabBarShowLabel: false,
+          tabBarActiveTintColor: '#16803C',
+          tabBarInactiveTintColor: '#5C6D62',
+          tabBarStyle: {
+            height: 44 + insets.bottom,
+            paddingTop: 5,
+            backgroundColor: colors.white,
+            borderTopColor: '#E3EAE4',
+          },
+        }}
       />
 
       <Tabs.Screen
         name="Scan"
         component={ScanScreen}
         options={{
+          ...labeledTabOptions,
           tabBarLabel: 'Check Leaf',
         }}
       />
@@ -94,23 +132,26 @@ function MainTabs() {
       <Tabs.Screen
         name="History"
         component={HistoryScreen}
+        options={labeledTabOptions}
       />
 
       <Tabs.Screen
-        name="Community"
-        component={CommunityScreen}
+        name="Learn"
+        component={LearnScreen}
+        options={labeledTabOptions}
       />
 
       <Tabs.Screen
         name="Profile"
         component={ProfileScreen}
+        options={labeledTabOptions}
       />
     </Tabs.Navigator>
   );
 }
 
 export default function RootNavigator() {
-  const { session, loading } = useAuth();
+  const { session, loading, recovery, returnToSignIn } = useAuth();
 
   if (!supabaseConfigured) {
     return <SetupScreen />;
@@ -149,7 +190,13 @@ export default function RootNavigator() {
         headerShown: false,
       }}
     >
-      {session ? (
+      {recovery ? (
+        recovery.status === 'request' ? (
+          <Stack.Screen name="RecoveryRequest" component={ForgotPasswordScreen} />
+        ) : (
+          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+        )
+      ) : session ? (
         <>
           <Stack.Screen
             name="MainTabs"
@@ -173,13 +220,12 @@ export default function RootNavigator() {
             component={TreatmentScreen}
           />
 
+          <Stack.Screen name="AccountPasswordRecovery" component={ForgotPasswordScreen} />
+
         </>
       ) : (
         <>
-          <Stack.Screen
-            name="Welcome"
-            component={WelcomeScreen}
-          />
+          {!returnToSignIn && <Stack.Screen name="Welcome" component={WelcomeScreen} />}
 
           <Stack.Screen
             name="SignIn"
@@ -190,6 +236,9 @@ export default function RootNavigator() {
             name="SignUp"
             component={SignUpScreen}
           />
+
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          {returnToSignIn && <Stack.Screen name="Welcome" component={WelcomeScreen} />}
         </>
       )}
     </Stack.Navigator>

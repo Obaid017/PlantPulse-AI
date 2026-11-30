@@ -22,6 +22,46 @@ export const supabase = supabaseConfigured
     })
   : null;
 
+const recoveryStorageKey = supabaseConfigured
+  ? `plantpulse-recovery-${new URL(url).hostname}`
+  : null;
+let recoverySession = null;
+
+// Keep the PKCE verifier across app restarts and the recovery session in memory.
+// The regular Supabase client can never restore this session as a login.
+export const recoveryAuth = supabaseConfigured
+  ? createClient(url, publishableKey, {
+      auth: {
+        storageKey: recoveryStorageKey,
+        storage: {
+          getItem: (key) => key === recoveryStorageKey ? recoverySession : AsyncStorage.getItem(key),
+          setItem: (key, value) => {
+            if (key === recoveryStorageKey) recoverySession = value;
+            else return AsyncStorage.setItem(key, value);
+          },
+          removeItem: (key) => {
+            if (key === recoveryStorageKey) recoverySession = null;
+            else return AsyncStorage.removeItem(key);
+          },
+        },
+        flowType: 'pkce',
+        persistSession: true,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    }).auth
+  : null;
+
+export async function discardRecoverySession() {
+  try {
+    await recoveryAuth.signOut({ scope: 'local' });
+  } catch {
+    // The app can still discard the temporary session if it is offline.
+  } finally {
+    recoverySession = null;
+  }
+}
+
 // Keep the login session fresh while the app is in the foreground.
 if (supabase) {
   AppState.addEventListener('change', (state) => {

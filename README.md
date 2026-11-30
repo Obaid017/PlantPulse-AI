@@ -15,6 +15,7 @@ The main goal is **early identification and timely crop care**, helping farmers 
 | Feature | Current status |
 | --- | --- |
 | Real Supabase email/password authentication | Implemented |
+| Password recovery through Supabase reset links | Implemented |
 | React Native mobile screens and navigation | Implemented |
 | Camera and gallery photo selection | Implemented |
 | Automatic photo resizing / JPEG preparation | Implemented; further device testing ongoing |
@@ -223,6 +224,24 @@ npx expo start --clear
 Scan the Expo QR code with Expo Go. If you edit `mobile/.env`, restart Expo so the application receives the updated API address.
 
 The app needs a **running laptop backend** for ML inference. Supabase services require internet connectivity.
+
+### Password recovery on Android
+
+1. Open your Supabase Dashboard and go to **Authentication → URL Configuration → Redirect URLs**. Add `plantpulse-ai://reset-password` exactly. Keep your existing Site URL and the default **Reset password** email template. [Supabase redirect URL settings](https://supabase.com/docs/guides/auth/redirect-urls)
+2. For the FYP demo, use an existing PlantPulse account whose email also belongs to a member of your Supabase organization. The built-in email service allows two Auth emails per hour across the project. Configure **Authentication → Custom SMTP** before opening recovery to farmers with other email addresses. [Supabase email provider limits](https://supabase.com/docs/guides/auth/auth-smtp)
+3. Install an Android development build on your phone. The reset link uses the scheme registered in that build. Install the Android SDK locally, enable USB debugging, connect your phone, and run the following from the project root. [Expo Android device setup](https://docs.expo.dev/guides/local-app-development/) · [Expo custom link schemes](https://docs.expo.dev/linking/into-your-app/)
+
+   ```powershell
+   cd mobile
+   npm install
+   npx expo run:android --device
+   ```
+
+4. Open PlantPulse AI, sign out if needed, then choose **Sign in → Forgot Password?**. Send the link and open the latest **Reset password** email on the same phone. Tap the reset link and allow the browser to open PlantPulse AI if prompted. The app should show **Choose a new password**.
+5. Try a mismatched confirmation, then save a matching password with at least eight characters including a letter and a number. After **Password updated**, return to Sign In. Verify the old password fails, the new password works, and the account still shows its saved scans under **History**.
+6. Open the used link again to check the expired or used link message. Turn off Wi-Fi and mobile data before submitting the email form to check the connection message. To check cold launch with a fresh link, close PlantPulse AI after requesting the email, then open the link. If you close the app after the link has already verified, request a fresh link to restart the reset.
+
+Password recovery uses Supabase directly. Use the Android development build for this test because Expo Go uses its own link scheme. [Expo guidance on authentication callbacks](https://docs.expo.dev/linking/into-other-apps/)
 
 ## Prediction and image handling
 

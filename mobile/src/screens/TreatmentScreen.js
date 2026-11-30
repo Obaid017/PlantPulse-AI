@@ -1,314 +1,222 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-
-import ScreenLayout from '../components/ScreenLayout';
-import colors from '../constants/colors';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFonts } from 'expo-font';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMainFonts } from '../components/MainHeader';
+import PrimaryButton from '../components/PrimaryButton';
 import { getDiseaseCare } from '../data/diseaseCare';
-import { getMedicineCandidates, generalSpraySafety } from '../data/medicineCatalog';
-import { evaluateFieldRisk, getSeverityRule } from '../data/severityRules';
+import { getSeverityRule, normalizeDiseaseName, SEVERITY_LEVELS } from '../data/severityRules';
+import { languageKey } from '../locales/language';
+import reportTranslations from '../locales/report';
+import translations from '../locales/treatment';
 import { fetchTreatmentCatalog } from '../services/recommendationService';
 
-const languageOptions = [
-  { value: 'en', label: 'English' },
-  { value: 'ur', label: 'اردو' },
-];
+const palette = {
+  white: '#FFFFFF',
+  background: '#F4F8F5',
+  border: '#E3EAE4',
+  mint: '#E6F4EA',
+  green: '#16803C',
+  darkGreen: '#123B25',
+  text: '#1A2B20',
+  body: '#34483D',
+  muted: '#4A5C50',
+  amber: '#FFF6E0',
+  amberText: '#40300F',
+  amberDot: '#F5A524',
+};
 
-function CareCard({ title, children }) {
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{title}</Text>
-      {children}
-    </View>
-  );
+const urduFontAssets = {
+  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
+  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
+};
+const urduFonts = {
+  regular: { fontFamily: 'NastaliqRegular' },
+  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
+  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
+};
+
+function guidanceText(language, catalogText, localText) {
+  return catalogText?.[language]?.trim() || localText?.[language]?.trim() ||
+    catalogText?.en?.trim() || localText?.en?.trim();
 }
 
-function FieldQuestion({ title, value, onChange, options }) {
+function GuidanceRow({ icon, title, text, fonts, urdu }) {
   return (
-    <View style={styles.question}>
-      <Text style={styles.questionTitle}>{title}</Text>
-      <View style={styles.optionRow}>
-        {options.map(option => (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === option.value }}
-            style={[styles.option, value === option.value && styles.selectedOption]}
-          >
-            <Text style={[styles.optionText, value === option.value && styles.selectedOptionText]}>
-              {option.label}
-            </Text>
-          </Pressable>
-        ))}
+    <View style={styles.row}>
+      <View style={styles.iconTile}>
+        <Ionicons name={icon} size={23} color={palette.green} />
+      </View>
+      <View style={styles.rowCopy}>
+        <Text accessibilityRole="header" style={[styles.rowTitle, fonts.extraBold, urdu && styles.urduBody]}>
+          {title}
+        </Text>
+        <Text style={[styles.body, fonts.regular, urdu && styles.urduBody]}>{text}</Text>
       </View>
     </View>
   );
-}
-
-function RuleText({ children }) {
-  return <Text style={styles.body}>{children}</Text>;
 }
 
 export default function TreatmentScreen({ navigation, route }) {
-  const {
-    diseaseName,
-    status = 'diseased',
-    severityLevel = null,
-    severityPercent = null,
-  } = route.params || {};
+  const { diseaseName, status = 'diseased', severityLevel, severityPercent } = route.params || {};
+  const healthy = status === 'healthy';
+  const disease = typeof diseaseName === 'string' ? diseaseName.trim() : '';
+  const reportedLevel = typeof severityLevel === 'string' ? severityLevel.trim() : '';
+  const level = SEVERITY_LEVELS.find((item) => item.toLowerCase() === reportedLevel.toLowerCase());
+  const percent = severityPercent == null || String(severityPercent).trim() === '' ? null : Number(severityPercent);
+  const affected = Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent : null;
+  const hasDiagnosis = healthy || (status === 'diseased' && disease && affected > 0);
+  const diseaseKey = hasDiagnosis ? normalizeDiseaseName(healthy ? 'healthy' : disease) : '';
 
-  const [language, setLanguage] = useState('en');
-  const [spread, setSpread] = useState('unknown');
-  const [wetWeather, setWetWeather] = useState('unknown');
-  const [previousSpray, setPreviousSpray] = useState('unknown');
-
+  const insets = useSafeAreaInsets();
+  const englishFonts = useMainFonts();
+  const [urduFontsLoaded] = useFonts(urduFontAssets);
+  const [language, setLanguage] = useState(null);
   const [catalog, setCatalog] = useState(null);
 
   useEffect(() => {
-    let mounted = true;
-    setCatalog(null);
-    fetchTreatmentCatalog(status === 'healthy' ? 'healthy' : diseaseName, severityLevel)
-      .then(data => { if (mounted) setCatalog(data); })
-      .catch(error => console.warn('Using built-in care guide:', error.message));
-    return () => { mounted = false; };
-  }, [diseaseName, severityLevel, status]);
+    let active = true;
+    AsyncStorage.getItem(languageKey).then((preference) => {
+      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
+    }).catch(() => {
+      if (active) setLanguage('en');
+    });
+    return () => { active = false; };
+  }, []);
 
-  const healthy = status === 'healthy';
-  const uncertain =
-    status === 'uncertain' ||
-    status === 'invalid_image' ||
-    status === 'low_confidence' ||
-    (
-      status === 'diseased' &&
-      (
-        severityPercent == null ||
-        Number(severityPercent) <= 0
-      )
-    ); 
-  const localCare = getDiseaseCare(healthy ? 'healthy' : diseaseName);
-  const care = localCare && catalog?.disease
-    ? { ...localCare, ...catalog.disease }
-    : localCare;
-  const rule = catalog?.rule || getSeverityRule(diseaseName, severityLevel);
-  const medicines = catalog?.medicines?.length
-    ? catalog.medicines
-    : getMedicineCandidates(diseaseName);
+  useEffect(() => {
+    if (!diseaseKey) return;
+    let active = true;
+    fetchTreatmentCatalog(diseaseKey, level).then((data) => {
+      if (active) setCatalog({ diseaseKey, level, data });
+    }).catch(() => {
+      // The bundled guide remains available offline.
+    });
+    return () => { active = false; };
+  }, [diseaseKey, level]);
 
-  const risk = useMemo(
-    () => evaluateFieldRisk({ spread, wetWeather, previousSpray }, diseaseName, severityLevel),
-    [spread, wetWeather, previousSpray, diseaseName, severityLevel]
-  );
+  if (!language) return <View style={styles.screen} />;
 
+  const copy = translations[language];
+  const reportCopy = reportTranslations[language];
   const urdu = language === 'ur';
-  const translated = (en, ur) => urdu ? ur : en;
-  const textOf = value => value?.[language] || value?.en || '';
+  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
+  const localizedBody = urdu && styles.urduBody;
 
-  const answerOptions = [
-    { value: 'few', label: translated('Few', 'چند') },
-    { value: 'many', label: translated('Many', 'زیادہ') },
-    { value: 'unknown', label: translated('Not sure', 'معلوم نہیں') },
-  ];
-  const yesNo = [
-    { value: 'yes', label: translated('Yes', 'جی ہاں') },
-    { value: 'no', label: translated('No', 'نہیں') },
-    { value: 'unknown', label: translated('Not sure', 'معلوم نہیں') },
-  ];
+  const matchingCatalog = catalog?.diseaseKey === diseaseKey && catalog?.level === level ? catalog.data : null;
+  const localCare = diseaseKey ? getDiseaseCare(diseaseKey) : null;
+  const localRule = diseaseKey && level ? getSeverityRule(diseaseKey, level) : null;
+
+  const treatment = guidanceText(language, matchingCatalog?.rule?.action, localRule?.action) ||
+    guidanceText(language, null, localCare?.now) || copy.treatmentFallback;
+  const prevention = guidanceText(language, matchingCatalog?.disease?.prevent, localCare?.prevent) || copy.preventionFallback;
+  const checkAgain = guidanceText(language, matchingCatalog?.rule?.followUp, localRule?.followUp) ||
+    guidanceText(language, null, localCare?.followUp) || copy.checkAgainFallback;
+
+  const affectedText = affected == null ? null : new Intl.NumberFormat(urdu ? 'ur-PK' : 'en', {
+    style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 2,
+  }).format(affected / 100);
+  const summaryName = healthy ? reportCopy.healthy : disease || reportCopy.uncertain;
+  const summaryDetail = healthy && !reportedLevel && affected == null ? reportCopy.noDisease : [
+    level ? reportCopy.levels[level] : reportedLevel || copy.noSeverity,
+    affectedText ? copy.affectedArea(affectedText) : copy.noAffectedArea,
+  ].join(copy.severitySeparator);
+  const backToReport = () => navigation.goBack();
 
   return (
-    <ScreenLayout>
-      <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.back}>
-        <Text style={styles.backText}>{translated('Back to report', 'رپورٹ پر واپس')}</Text>
-      </Pressable>
-      <Text style={styles.heading}>{translated('Treatment & Plant Care', 'علاج اور فصل کی دیکھ بھال')}</Text>
-      <Text style={styles.subheading}>
-        {translated('Early action to help stop new infections', 'نئے انفیکشن کو پھیلنے سے روکنے کے لیے بروقت قدم')}
-      </Text>
-
-      <View style={styles.languageRow}>
-        {languageOptions.map(option => (
+    <View style={[styles.screen, urdu && styles.rtl]}>
+      <StatusBar barStyle="dark-content" backgroundColor={palette.white} />
+      <View style={[styles.header, { paddingTop: Math.max(40, insets.top + 12) }]}>
+        <View style={[styles.column, styles.headerRow]}>
           <Pressable
-            key={option.value}
-            onPress={() => setLanguage(option.value)}
             accessibilityRole="button"
-            accessibilityState={{ selected: language === option.value }}
-            style={[styles.languageButton, language === option.value && styles.selectedLanguage]}
+            accessibilityLabel={reportCopy.back}
+            onPress={backToReport}
+            style={styles.back}
           >
-            <Text style={[styles.languageText, language === option.value && styles.selectedLanguageText]}>
-              {option.label}
-            </Text>
+            <Ionicons name={urdu ? 'chevron-forward' : 'chevron-back'} size={25} color={palette.darkGreen} />
           </Pressable>
-        ))}
+          <Text accessibilityRole="header" style={[styles.title, fonts.extraBold, localizedBody]}>{copy.title}</Text>
+        </View>
       </View>
 
-      <View style={styles.summary}>
-        <Text style={styles.summarySmall}>{translated('YOUR LEAF RESULT', 'آپ کے پتے کا نتیجہ')}</Text>
-        <Text style={styles.summaryName}>{healthy ? translated('Healthy Leaf', 'صحت مند پتہ') : diseaseName || translated('Uncertain', 'واضح نہیں')}</Text>
-        {severityLevel && !healthy && !uncertain && (
-          <Text style={styles.summarySeverity}>
-            {translated('Affected area', 'متاثرہ حصہ')}: {severityPercent == null ? '—' : Number(severityPercent).toFixed(1) + '%'}  •  {severityLevel}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.column, styles.content, { paddingBottom: Math.max(16, insets.bottom + 8) },
+        ]}
+      >
+        <View style={styles.summary}>
+          <View style={styles.summaryDot} />
+          <Text style={[styles.summaryText, fonts.regular, localizedBody]}>
+            <Text style={[styles.summaryName, fonts.bold]}>{summaryName}</Text>
+            {' · '}{summaryDetail}
           </Text>
-        )}
-      </View>
+        </View>
 
-      {uncertain ? (
-        <CareCard title={translated('What to do first', 'پہلا قدم')}>
-          <RuleText>{translated(
-            'Please take another clear photo in daylight. Do not select medicine from an uncertain prediction. If plants are worsening, contact an agriculture officer.',
-            'دن کی روشنی میں صاف تصویر دوبارہ لیں۔ غیر یقینی نتیجے سے دوا نہ چنیں۔ فصل خراب ہو رہی ہو تو زرعی ماہر سے رابطہ کریں۔'
-          )}</RuleText>
-        </CareCard>
-      ) : !care ? (
-        <CareCard title={translated('Care advice is not ready', 'مشورہ دستیاب نہیں')}>
-          <RuleText>{translated('This disease needs expert confirmation before treatment.', 'علاج سے پہلے زرعی ماہر سے بیماری کی تصدیق کروائیں۔')}</RuleText>
-        </CareCard>
-      ) : (
-        <>
-          <CareCard title={translated('1. What to do today', '۱۔ آج کیا کریں؟')}>
-            <RuleText>{textOf(rule?.action) || textOf(care.now)}</RuleText>
-            {!healthy && <Text style={styles.helper}>
-              {translated(
-                'The percentage is from this ONE leaf, not the whole field. Do not decide a spray from this number alone.',
-                'فیصد صرف اسی ایک پتے کا ہے، پورے کھیت کا نہیں۔ صرف اس نمبر سے سپرے کا فیصلہ نہ کریں۔'
-              )}
-            </Text>}
-          </CareCard>
+        <View style={[styles.card, styles.guidance]}>
+          <GuidanceRow icon="water-outline" title={copy.treatment} text={treatment} fonts={fonts} urdu={urdu} />
+          <GuidanceRow icon="shield-outline" title={copy.prevention} text={prevention} fonts={fonts} urdu={urdu} />
+          <GuidanceRow icon="calendar-outline" title={copy.checkAgain} text={checkAgain} fonts={fonts} urdu={urdu} />
+        </View>
 
-          {!healthy && (
-            <CareCard title={translated('2. Tell us about your field', '۲۔ کھیت کے بارے میں بتائیں')}>
-              <Text style={styles.helper}>
-                {translated('Three quick answers help us prioritize early action.', 'تین آسان جواب بروقت احتیاط کا مشورہ بہتر بناتے ہیں۔')}
-              </Text>
-              <FieldQuestion
-                title={translated('Are many plants showing these spots?', 'کیا بہت سے پودوں پر یہی دھبے ہیں؟')}
-                value={spread} onChange={setSpread} options={answerOptions}
-              />
-              <FieldQuestion
-                title={translated('Has the weather been rainy or humid?', 'کیا بارش ہوئی یا موسم نم ہے؟')}
-                value={wetWeather} onChange={setWetWeather} options={yesNo}
-              />
-              <FieldQuestion
-                title={translated('Have you already used a disease spray?', 'کیا آپ پہلے سپرے کر چکے ہیں؟')}
-                value={previousSpray} onChange={setPreviousSpray} options={yesNo}
-              />
-              <View style={[styles.riskPanel, risk.needsPromptHelp && styles.urgentPanel]}>
-                <Text style={styles.riskTitle}>
-                  {risk.needsPromptHelp
-                    ? translated('Please get help promptly', 'جلد زرعی مشورہ لیں')
-                    : translated('Keep checking your crop', 'فصل کو چیک کرتے رہیں')}
-                </Text>
-                {risk.messages.map((message, i) => (
-                  <Text key={i} style={styles.body}>{textOf(message)}</Text>
-                ))}
-                {!risk.messages.length && (
-                  <Text style={styles.body}>{translated(
-                    'Inspect nearby plants for new spots. If symptoms spread, get field-level advice.',
-                    'قریبی پودوں پر نئے دھبے دیکھیں۔ بیماری پھیلے تو کھیت کا معائنہ کروائیں۔'
-                  )}</Text>
-                )}
-              </View>
-            </CareCard>
-          )}
+        <View style={[styles.card, styles.note]}>
+          <Ionicons name="information-circle-outline" size={20} color={palette.green} />
+          <Text style={[styles.noteText, fonts.regular, localizedBody]}>{copy.safety}</Text>
+        </View>
 
-          <CareCard title={translated('3. Why it happens', '۳۔ بیماری کیوں ہوتی ہے؟')}>
-            <RuleText>{textOf(care.cause)}</RuleText>
-          </CareCard>
-
-          <CareCard title={translated('4. Signs to look for', '۴۔ بیماری کی پہچان')}>
-            <RuleText>{textOf(care.signs)}</RuleText>
-          </CareCard>
-
-          <CareCard title={translated('5. How to prevent spread', '۵۔ پھیلاؤ کیسے روکیں؟')}>
-            <RuleText>{textOf(care.prevent)}</RuleText>
-            <Text style={styles.helper}>{textOf(care.spread)}</Text>
-          </CareCard>
-
-          <CareCard title={translated('6. Medicine & spray', '۶۔ دوا اور سپرے')}>
-            {healthy ? (
-              <RuleText>{textOf(care.medicine)}</RuleText>
-            ) : medicines.length ? (
-              medicines.map(item => {
-                const groundnutListed = item.evidence === 'peanut_leaf_spot_manufacturer';
-                return (
-                  <View key={item.id} style={styles.medicine}>
-                    <Text style={styles.medicineName}>{item.name}</Text>
-                    <Text style={styles.productInfo}>{item.manufacturer} • {item.active}</Text>
-                    <Text style={[styles.verification, groundnutListed ? styles.listed : styles.unverified]}>
-                      {groundnutListed
-                        ? translated('Peanut leaf spot listed by Pakistani manufacturer — label check still needed', 'پاکستانی کمپنی نے مونگ پھلی کے لیف اسپاٹ کو درج کیا ہے — لیبل پھر بھی چیک کریں')
-                        : translated('NOT verified for groundnut application — information only', 'مونگ پھلی پر استعمال کی تصدیق نہیں — صرف معلومات')}
-                    </Text>
-                    <RuleText>{textOf(item.note)}</RuleText>
-                    <Pressable
-                      accessibilityRole="link"
-                      onPress={() => Linking.openURL(item.source)}
-                      style={styles.source}
-                    >
-                      <Text style={styles.sourceText}>{translated('Product / research source', 'دوا یا تحقیق کا حوالہ')}</Text>
-                    </Pressable>
-                  </View>
-                );
-              })
-            ) : (
-              <RuleText>{translated(
-                'No groundnut-verified medicine is available in this guide yet. Please confirm a labeled product locally.',
-                'اس گائیڈ میں ابھی مونگ پھلی کے لیے تصدیق شدہ دوا نہیں ہے۔ مقامی زرعی ماہر سے منظور شدہ دوا پوچھیں۔'
-              )}</RuleText>
-            )}
-            <Text style={styles.safety}>{textOf(generalSpraySafety)}</Text>
-          </CareCard>
-
-          <CareCard title={translated('7. When to check again', '۷۔ دوبارہ کب دیکھیں؟')}>
-            <RuleText>{textOf(rule?.followUp) || textOf(care.followUp)}</RuleText>
-            <Text style={styles.helper}>{textOf(care.whenToAsk)}</Text>
-          </CareCard>
-        </>
-      )}
-      <Text style={styles.footer}>
-        {translated(
-          'PlantPulse AI is an early-warning aid, not a prescription. Any medicine must be approved for groundnut and its specific disease in Pakistan.',
-          'پلانٹ پلس ایک ابتدائی انتباہ ہے، نسخہ نہیں۔ دوا پاکستان میں مونگ پھلی اور متعلقہ بیماری کے لیے منظور شدہ ہونی چاہیے۔'
-        )}
-      </Text>
-    </ScreenLayout>
+        <View style={styles.footer}>
+          <PrimaryButton
+            title={copy.backToReport}
+            onPress={backToReport}
+            style={styles.backButton}
+            textStyle={[styles.backButtonText, fonts.extraBold, localizedBody]}
+          />
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { paddingVertical: 9, marginBottom: 12, alignSelf: 'flex-start' },
-  backText: { color: colors.green, fontSize: 16, fontWeight: '700' },
-  heading: { color: colors.text, fontSize: 27, fontWeight: '800', lineHeight: 35 },
-  subheading: { color: colors.muted, fontSize: 15, marginTop: 7, marginBottom: 14, lineHeight: 23 },
-  languageRow: { flexDirection: 'row', alignSelf: 'flex-end', gap: 7, marginBottom: 12 },
-  languageButton: { backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  selectedLanguage: { backgroundColor: colors.green },
-  languageText: { color: colors.green, fontWeight: '700', fontSize: 14 },
-  selectedLanguageText: { color: colors.white },
-  summary: { backgroundColor: colors.lightGreen, borderRadius: 18, padding: 18, marginBottom: 12 },
-  summarySmall: { color: colors.green, fontSize: 11, letterSpacing: 1, fontWeight: '800' },
-  summaryName: { color: colors.text, fontSize: 21, fontWeight: '800', marginTop: 5 },
-  summarySeverity: { color: colors.muted, marginTop: 7, fontSize: 15 },
-  card: { padding: 18, backgroundColor: colors.white, borderRadius: 20, marginBottom: 13 },
-  cardTitle: { color: colors.text, fontSize: 18, fontWeight: '800', marginBottom: 10, lineHeight: 26 },
-  body: { color: colors.muted, fontSize: 15, lineHeight: 24, marginTop: 4 },
-  helper: { color: colors.muted, fontSize: 13, lineHeight: 21, marginTop: 8 },
-  question: { marginTop: 15 },
-  questionTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: 8 },
-  optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  option: { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.background, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12 },
-  selectedOption: { borderColor: colors.green, backgroundColor: colors.lightGreen },
-  optionText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
-  selectedOptionText: { color: colors.green },
-  riskPanel: { backgroundColor: colors.background, padding: 14, borderRadius: 14, marginTop: 17 },
-  urgentPanel: { backgroundColor: '#FFF0E8' },
-  riskTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  medicine: { borderTopColor: colors.border, borderTopWidth: 1, paddingTop: 14, marginTop: 11 },
-  medicineName: { color: colors.text, fontSize: 19, fontWeight: '800' },
-  productInfo: { color: colors.muted, fontSize: 13, marginTop: 5, lineHeight: 20 },
-  verification: { fontSize: 13, fontWeight: '700', lineHeight: 21, marginTop: 9 },
-  listed: { color: colors.green },
-  unverified: { color: colors.red },
-  source: { minHeight: 44, justifyContent: 'center', marginTop: 7 },
-  sourceText: { color: colors.green, fontSize: 14, fontWeight: '700' },
-  safety: { color: colors.muted, fontSize: 13, lineHeight: 21, marginTop: 15, padding: 12, backgroundColor: colors.background, borderRadius: 12 },
-  footer: { color: colors.muted, fontSize: 12, lineHeight: 20, textAlign: 'center', marginTop: 10, marginBottom: 25 },
+  screen: { flex: 1, backgroundColor: palette.background },
+  rtl: { direction: 'rtl' },
+  header: { paddingBottom: 10, backgroundColor: palette.white, borderBottomWidth: 1, borderBottomColor: palette.border },
+  column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12 },
+  back: {
+    width: 46, height: 46, borderRadius: 23, backgroundColor: '#EFF4F0',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  title: {
+    flex: 1, color: palette.darkGreen, fontSize: 20, lineHeight: 26,
+    fontWeight: '800', letterSpacing: -0.5, includeFontPadding: false,
+  },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: 20, gap: 14, paddingTop: 16 },
+  summary: {
+    minHeight: 70, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16,
+    backgroundColor: palette.amber, flexDirection: 'row', gap: 10, alignItems: 'center',
+  },
+  summaryDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.amberDot },
+  summaryText: { flex: 1, color: palette.amberText, fontSize: 15.5, lineHeight: 21, includeFontPadding: false },
+  summaryName: { fontWeight: '700' },
+  card: { backgroundColor: palette.white, borderWidth: 1, borderColor: palette.border, borderRadius: 20 },
+  guidance: { padding: 17, gap: 20 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  iconTile: {
+    width: 44, height: 44, borderRadius: 14, backgroundColor: palette.mint,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  rowCopy: { flex: 1 },
+  rowTitle: { color: palette.text, fontSize: 17, lineHeight: 22, fontWeight: '800', includeFontPadding: false },
+  body: { color: palette.body, fontSize: 15.5, lineHeight: 22, marginTop: 3, includeFontPadding: false },
+  note: { minHeight: 70, flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 16 },
+  noteText: { flex: 1, color: palette.muted, fontSize: 14.5, lineHeight: 20, includeFontPadding: false },
+  footer: { marginTop: 'auto', paddingTop: 10 },
+  backButton: { backgroundColor: palette.green, minHeight: 58, marginVertical: 0, borderRadius: 18, paddingVertical: 8 },
+  backButtonText: { fontSize: 18, fontWeight: '800', lineHeight: 24, textAlign: 'center', includeFontPadding: false },
+  urduBody: { lineHeight: 33, letterSpacing: 0, textAlign: 'right', writingDirection: 'rtl' },
 });

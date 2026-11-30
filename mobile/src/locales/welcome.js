@@ -1,0 +1,36 @@
+export default {
+  en: {
+    languageName: 'English',
+    brand: 'Groundnut Guard',
+    tagline: 'Groundnut Disease Detection & Crop Care',
+    headline: 'Protect your groundnut crop',
+    description: 'Find leaf disease early with one photo.',
+    steps: [
+      { number: '1', label: 'Photograph a leaf' },
+      { number: '2', label: 'Check the result' },
+      { number: '3', label: 'Follow the care steps' },
+    ],
+    createAccount: 'Create Account',
+    signIn: 'Sign In',
+    languageStatus: 'Language: English',
+    change: 'Change',
+    chooseLanguage: 'Choose a language',
+  },
+  ur: {
+    languageName: 'اردو',
+    brand: 'گراؤنڈ نٹ گارڈ',
+    tagline: 'مونگ پھلی کی بیماریوں کی پہچان اور فصل کی دیکھ بھال',
+    headline: 'اپنی مونگ پھلی کی فصل کی حفاظت کریں',
+    description: 'ایک تصویر سے پتوں کی بیماری کا جلد پتا لگائیں۔',
+    steps: [
+      { number: '۱', label: 'ایک پتے کی تصویر لیں' },
+      { number: '۲', label: 'نتیجہ دیکھیں' },
+      { number: '۳', label: 'دیکھ بھال کی ہدایات پر عمل کریں' },
+    ],
+    createAccount: 'اکاؤنٹ بنائیں',
+    signIn: 'سائن اِن کریں',
+    languageStatus: 'زبان: اردو',
+    change: 'تبدیل کریں',
+    chooseLanguage: 'زبان منتخب کریں',
+  },
+};
