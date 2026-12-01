@@ -9,10 +9,7 @@ export const medicines = {
     active: 'Chlorothalonil 10.5% + Tebuconazole 31.5%',
     evidence: 'peanut_leaf_spot_manufacturer',
     source: 'https://ag.fmc.com/pk/en/products/fungicides/soduku',
-    note: {
-      en: 'FMC Pakistan lists peanut leaf spot. Confirm the EXACT product pack label, specific disease, crop stage and directions before any spray.',
-      ur: 'FMC پاکستان نے مونگ پھلی کے لیف اسپاٹ کے لیے اس دوا کا ذکر کیا ہے۔ سپرے سے پہلے اصل بوتل کے لیبل، بیماری اور استعمال کی ہدایات کی تصدیق کریں۔',
-    },
+    note: 'FMC Pakistan lists peanut leaf spot. Confirm the EXACT product pack label, specific disease, crop stage and directions before any spray.',
   },
   nativo: {
     name: 'Nativo 75 WG',
@@ -20,10 +17,7 @@ export const medicines = {
     active: 'Tebuconazole + Trifloxystrobin',
     evidence: 'pakistan_extension_reference_not_label',
     source: 'https://barichakwal.punjab.gov.pk/system/files/Groundnut%20report_1.pdf',
-    note: {
-      en: 'Mentioned for groundnut leaf spot by BARI Chakwal. The CURRENT Pakistan pack label for groundnut use has not been verified here; do not copy the historic research dose.',
-      ur: 'باری چکوال نے مونگ پھلی کے لیف اسپاٹ کے لیے اس کا ذکر کیا ہے۔ موجودہ پاکستانی لیبل کی یہاں تصدیق نہیں ہوئی؛ پرانی تحقیقی مقدار نقل نہ کریں۔',
-    },
+    note: 'Mentioned for groundnut leaf spot by BARI Chakwal. The CURRENT Pakistan pack label for groundnut use has not been verified here; do not copy the historic research dose.',
   },
   greenopas: {
     name: 'Greenopas 17% SE',
@@ -31,10 +25,7 @@ export const medicines = {
     active: 'Refer to current pack label',
     evidence: 'pakistan_product_rust_general_not_groundnut',
     source: 'https://www.jaffer.com/jaspl/product/131/greenopas-17-se/',
-    note: {
-      en: 'A Pakistan-market product advertised for rust and leaf spots generally. Its GROUNDNUT RUST approval is NOT verified. Do not apply to groundnut based on this listing.',
-      ur: 'پاکستان میں رسٹ اور لیف اسپاٹ کے لیے عام طور پر درج دوا ہے۔ مونگ پھلی کی رسٹ کے لیے منظوری کی تصدیق نہیں؛ اس معلومات پر سپرے نہ کریں۔',
-    },
+    note: 'A Pakistan-market product advertised for rust and leaf spots generally. Its GROUNDNUT RUST approval is NOT verified. Do not apply to groundnut based on this listing.',
   },
   evito: {
     name: 'Evito 48% SC',
@@ -42,10 +33,7 @@ export const medicines = {
     active: 'Fluoxastrobin',
     evidence: 'pakistan_product_other_crop_not_groundnut',
     source: 'https://pk.uplcorp.com/product-details/evito',
-    note: {
-      en: 'UPL Pakistan lists Alternaria on soybean and rust on other crops, NOT groundnut. This is a market reference only and must not be used on groundnut without approved crop labeling.',
-      ur: 'UPL پاکستان نے اس دوا کو دوسری فصلوں میں الٹرنیریا یا رسٹ کے لیے درج کیا ہے، مونگ پھلی کے لیے نہیں۔ منظور شدہ لیبل کے بغیر مونگ پھلی پر استعمال نہ کریں۔',
-    },
+    note: 'UPL Pakistan lists Alternaria on soybean and rust on other crops, NOT groundnut. This is a market reference only and must not be used on groundnut without approved crop labeling.',
   },
 };
 
@@ -62,7 +50,4 @@ export function getMedicineCandidates(diseaseName) {
   return (diseaseOptions[key] || []).map(id => ({ id, ...medicines[id] }));
 }
 
-export const generalSpraySafety = {
-  en: 'Never increase dose because a leaf has a higher severity %. Spray only when justified by field inspection and the latest Pakistan-approved groundnut label. Follow the label for dose, dilution, timing, protective clothing, spray interval, re-entry, harvest waiting period and resistance rotation. Do not mix or repeat chemicals without instructions.',
-  ur: 'پتے کے زیادہ متاثرہ فیصد کی وجہ سے دوا کی مقدار نہ بڑھائیں۔ پورے کھیت کے معائنے اور تازہ منظور شدہ پاکستانی لیبل کے مطابق ہی سپرے کریں۔ مقدار، پانی، وقت، حفاظتی لباس، اگلے سپرے، کھیت میں دوبارہ داخلے اور کٹائی سے پہلے وقفے کی ہدایات لازماً مانیں۔ بغیر ہدایات دوائیں نہ ملائیں اور نہ دہرائیں۔',
-};
+export const generalSpraySafety = 'Never increase dose because a leaf has a higher severity %. Spray only when justified by field inspection and the latest Pakistan-approved groundnut label. Follow the label for dose, dilution, timing, protective clothing, spray interval, re-entry, harvest waiting period and resistance rotation. Do not mix or repeat chemicals without instructions.';

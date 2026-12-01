@@ -1,23 +1,20 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import translations from '../locales/learn';
+import copy from '../locales/learn';
 
-export default function PhotoTips({ language = 'en', fonts = {} }) {
-  const copy = translations[language];
-  const localizedLine = language === 'ur' && styles.urduLine;
-  const numbers = new Intl.NumberFormat(language === 'ur' ? 'ur-PK' : 'en');
+export default function PhotoTips({ fonts }) {
 
   return (
     <View style={styles.card}>
       <View style={styles.heading}>
         <Ionicons name="bulb-outline" size={20} color="#16803C" />
-        <Text accessibilityRole="header" style={[styles.title, fonts.extraBold, localizedLine]}>{copy.photoTips}</Text>
+        <Text accessibilityRole="header" style={[styles.title, fonts.extraBold]}>{copy.photoTips}</Text>
       </View>
       {copy.tips.map((tip, index) => (
         <View key={tip} style={styles.row}>
-          <Text style={[styles.body, fonts.regular, localizedLine]}>{numbers.format(index + 1)}.</Text>
-          <Text style={[styles.body, styles.tip, fonts.regular, localizedLine]}>{tip}</Text>
+          <Text style={[styles.body, fonts.regular]}>{index + 1}.</Text>
+          <Text style={[styles.body, styles.tip, fonts.regular]}>{tip}</Text>
         </View>
       ))}
     </View>
@@ -31,5 +28,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'baseline', gap: 7 },
   body: { color: '#4A5C50', fontSize: 14, lineHeight: 20 },
   tip: { flex: 1 },
-  urduLine: { lineHeight: 30 },
 });

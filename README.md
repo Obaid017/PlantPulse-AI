@@ -26,7 +26,7 @@ The main goal is **early identification and timely crop care**, helping farmers 
 | Affected-area red overlay and concentration heatmap | Implemented |
 | Save real scans and images to Supabase | Implemented |
 | Recent checks, History and complete saved reports | Implemented |
-| Disease care and severity-specific advice (English/Urdu) | Implemented as a research-informed draft |
+| Disease care and severity-specific advice in English | Implemented as a research-informed draft |
 | Medicine reference catalog | Implemented; Pakistan crop-label doses are **not verified** |
 | Community Hub posting and comments | **Not implemented — Coming Soon** |
 | Dedicated groundnut / non-leaf image validator | **Not implemented** |
@@ -64,7 +64,7 @@ A diseased-class prediction with **0% estimated affected area** is currently tre
 3. The mobile app prepares the photo and sends it to FastAPI on the local network.
 4. YOLO11m-Seg predicts the leaf class and mask. OpenCV estimates affected area for diseased predictions.
 5. The app displays the **Plant Health Report**, including confidence, severity and visualizations when appropriate.
-6. Farmers can separately select **View Treatment & Recommendations** to read causes, immediate actions, prevention, medicine information and follow-up advice in English or Urdu.
+6. Farmers can select **View treatment & recommendations** to read treatment, prevention and follow-up advice in English.
 7. Successful healthy/diseased reports and images are saved to Supabase and appear under **Home → Recent Leaf Checks** and **History**.
 8. **Share to Community** currently displays a **Coming Soon** message; it does not publish anything.
 
@@ -218,30 +218,42 @@ In a second terminal:
 ```powershell
 cd C:\Users\Obaid\PlantPulse-AI\mobile
 npm install
-npx expo start --clear
+npx expo start --go --clear
 ```
 
-Scan the Expo QR code with Expo Go. If you edit `mobile/.env`, restart Expo so the application receives the updated API address.
+Scan the Expo QR code with Expo Go for general testing. Use the Android development build below for password recovery. If you edit `mobile/.env`, restart Expo so the application receives the updated API address.
 
 The app needs a **running laptop backend** for ML inference. Supabase services require internet connectivity.
 
 ### Password recovery on Android
 
-1. Open your Supabase Dashboard and go to **Authentication → URL Configuration → Redirect URLs**. Add `plantpulse-ai://reset-password` exactly. Keep your existing Site URL and the default **Reset password** email template. [Supabase redirect URL settings](https://supabase.com/docs/guides/auth/redirect-urls)
-2. For the FYP demo, use an existing PlantPulse account whose email also belongs to a member of your Supabase organization. The built-in email service allows two Auth emails per hour across the project. Configure **Authentication → Custom SMTP** before opening recovery to farmers with other email addresses. [Supabase email provider limits](https://supabase.com/docs/guides/auth/auth-smtp)
-3. Install an Android development build on your phone. The reset link uses the scheme registered in that build. Install the Android SDK locally, enable USB debugging, connect your phone, and run the following from the project root. [Expo Android device setup](https://docs.expo.dev/guides/local-app-development/) · [Expo custom link schemes](https://docs.expo.dev/linking/into-your-app/)
+#### Install and launch the development build
+
+1. In Android Studio’s **SDK Manager**, install **Android SDK Platform 37.0**, **Android SDK Build-Tools 37.0.0**, and **Android SDK Platform-Tools**. Set `ANDROID_HOME` to the SDK location, add its `platform-tools` directory to `PATH`, and make a JDK available through `JAVA_HOME`. [Expo SDK 58 requirements](https://docs.expo.dev/versions/v58.0.0/) · [Expo local Android setup](https://docs.expo.dev/get-started/set-up-your-environment/?buildEnv=local&mode=development-build&platform=android)
+2. Enable **Developer options → USB debugging** on the phone. Connect it with a USB data cable, accept the debugging prompt, and confirm `adb devices` lists it as `device`.
+3. In PowerShell, run the following from the repository root and select the physical phone. Expo generates the native Android project if needed, builds and installs the debug app, and starts Metro with the existing `mobile/.env`. The Gradle environment setting keeps generated CMake object paths within the limit of the Windows SDK's Ninja version. Set it in the terminal where you run the native build. [Expo local development builds](https://docs.expo.dev/guides/local-app-development/) · [Expo CMake options](https://github.com/expo/expo/blob/main/packages/expo-modules-autolinking/android/expo-gradle-plugin/README.md) · [Expo guidance on Windows file paths](https://docs.expo.dev/troubleshooting/windows-long-paths/)
 
    ```powershell
    cd mobile
-   npm install
-   npx expo run:android --device
+   npm.cmd ci
+   Set-Item -LiteralPath 'Env:ORG_GRADLE_PROJECT_expo.android.cmakeObjectPathMax' -Value '240'
+   npx.cmd expo run:android --device
    ```
 
-4. Open PlantPulse AI, sign out if needed, then choose **Sign in → Forgot Password?**. Send the link and open the latest **Reset password** email on the same phone. Tap the reset link and allow the browser to open PlantPulse AI if prompted. The app should show **Choose a new password**.
-5. Try a mismatched confirmation, then save a matching password with at least eight characters including a letter and a number. After **Password updated**, return to Sign In. Verify the old password fails, the new password works, and the account still shows its saved scans under **History**.
-6. Open the used link again to check the expired or used link message. Turn off Wi-Fi and mobile data before submitting the email form to check the connection message. To check cold launch with a fresh link, close PlantPulse AI after requesting the email, then open the link. If you close the app after the link has already verified, request a fresh link to restart the reset.
+4. Open **PlantPulse AI** on the phone and load the project once before testing a cold launch. Keep Metro running while you test. On later sessions, run `npx.cmd expo start --dev-client` from `mobile`, then open the recent server in the development build or scan Metro’s QR code with the phone. Use the same Wi-Fi network for the QR code.
 
-Password recovery uses Supabase directly. Use the Android development build for this test because Expo Go uses its own link scheme. [Expo guidance on authentication callbacks](https://docs.expo.dev/linking/into-other-apps/)
+The installed development build registers the existing `plantpulse-ai` scheme. To check the link locally after the app loads, run this from PowerShell with the phone connected. The app should show **Reset link unavailable** because the command supplies no recovery code. [Expo custom link schemes](https://docs.expo.dev/linking/into-your-app/)
+
+```powershell
+adb -d shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "plantpulse-ai://reset-password" com.plantpulse.ai
+```
+
+#### Test the recovery email on the phone
+
+1. Use the installed development build and an existing test account whose inbox you can open. If the project uses Supabase’s built-in mail service, use a project team member’s email address. The redirect allowlist already contains `plantpulse-ai://reset-password`. Keep the phone connected to Metro and the internet. [Supabase native mobile redirect guide](https://supabase.com/docs/guides/auth/native-mobile-deep-linking) · [Supabase email delivery limits](https://supabase.com/docs/guides/auth/auth-smtp)
+2. Start signed out in the development build. Choose **Sign In → Forgot password?**, enter the test account email, and tap **Send Reset Link**. Open the newest reset email on the same phone and tap its link. Approve opening **PlantPulse AI** if Android or the browser prompts you. Expect **Choose a new password**. To test delivery and deep linking without changing a password, stop here and tap **Cancel**.
+3. To test the full flow on an account approved for a password change, enter and confirm a new password with at least eight characters, a letter, and a number. Tap **Save new password**. After **Password updated**, return to Sign In, verify the new password works, and check that **History** still shows the account’s scans. Saving the form changes the account’s password.
+4. For a cold-launch check, request a fresh email, run `adb -d shell am force-stop com.plantpulse.ai`, then open the email on the same phone while Metro stays running. If Expo opens its development launcher, tap the recent Metro project and close the developer menu if it appears. The app then handles the pending callback. Use a fresh link for each attempt. The recovery request stores its PKCE verifier on that phone.
 
 ## Prediction and image handling
 
@@ -262,7 +274,7 @@ The treatment page is **separate from the diagnosis result** and includes:
 - Immediate early-stage action, spread risk and prevention
 - Disease-specific advice for Low / Mild / Moderate / Severe
 - Three optional field questions: symptoms on many plants, rainy/humid weather, previous spraying
-- English/Urdu selection
+- English-language recommendations
 - Pakistan-market medicine references and safety notes
 - Follow-up inspection advice
 
@@ -284,7 +296,7 @@ The Community tab and **Share to Community** currently show **Coming Soon**. No 
 - [ ] Confirm disease + 0% affected area is treated as uncertain
 - [ ] Confirm uncertain results hide treatment and Community actions
 - [ ] Verify accepted scans save in Supabase and open with images from History
-- [ ] Test all 16 disease/severity advice combinations and both languages
+- [ ] Test all 16 disease/severity advice combinations in English
 - [ ] Verify Community shows Coming Soon and does not publish anything
 - [ ] Test with different phones, camera resolutions and network conditions
 

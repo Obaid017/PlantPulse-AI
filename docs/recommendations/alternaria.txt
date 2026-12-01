@@ -1,0 +1,240 @@
+GROUNDNUT GUARD — ALTERNARIA LEAF SPOT — RECOMMENDATIONS
+FORMAT: Simple farmer-facing Treatment & Prevention screen + internal medicine details
+VERSION: 2026-12-01 | DRAFT FOR CODEX / SUPABASE IMPORT
+
+DISEASE KEY: alternaria
+DISEASE NAME: Alternaria Leaf Spot
+CAUSE: Alternaria fungi can cause brown spots and dry patches on groundnut leaves.
+SYMPTOMS: Brown or dry patches may start at leaf tips or edges. Leaves may curl or become brittle. Some other problems can look similar.
+PHOTO RESULT: Leaf affected: {percentage}% • {severity}
+
+DISPLAY AND SAFETY RULES (FOR CODEX / DATABASE, NOT A LARGE ON-SCREEN BANNER)
+- On the main Treatment screen use the numbered sections below, short sentences and clear numbers.
+- Do not show a prominent "Reference label — not verified for Pakistan" badge.
+- Show a small "Example quantity; check the product label for your area" line beside any unverified example quantities; place source region, regulatory status and original source link inside expandable Product Details.
+- The quantity below is NOT automatically a dose to use. Never give an unconditional spray instruction from these reference numbers. Only enable a live dose calculator after the exact product/formulation, crop/disease approval for the farmer's location, field conditions, spray history and harvest interval are confirmed.
+- If original research provides a trial rate but no locally applicable label, mark it as "research trial quantity" and do not turn it into a live spray calculator.
+- Do not derive a dose from the picture severity. Low/Mild/Moderate/Severe describe the photographed leaf, NOT the whole crop.
+- Never invent spray water, tank-mixing rates, timing, or label directions. If the source does not specify water, show "Not specified in the source".
+- Display the additional ingredient only if stated for that specific product and conditions.
+- If the image prediction is uncertain, damaged area = 0% with diseased prediction, or symptoms do not match, hide the medicine/spray quantity and request another photo and field check.
+- If multiple plants have spots, new patches appear, or widespread leaf drop occurs, ask for a field check even if the photograph says Low.
+- Keep medicines optional, not preselected. A featured example is NOT proven best for that photo severity.
+- Language fields: English below is the source-of-truth draft. Translate into farmer-friendly Urdu separately; retain exact medicine brands, chemical names, quantities and units.
+- Save source links, conditions, formulation, units, and approval status as structured metadata, not only text.
+- 1 hectare ≈ 2.471 acres. Convert only if necessary, using 1 acre = 0.404686 hectare.
+
+
+========== LOW ==========
+SEVERITY: Low
+SCREEN TITLE: Alternaria Leaf Spot — Low
+PHOTO RESULT: Leaf affected: {percentage}% • Low
+SUMMARY: Check nearby plants today.
+
+1. WHAT TO DO TODAY
+Look for brown spots or drying at the tips and edges of leaves. Check several plants and take clear photos of both sides.
+
+2. ABOUT THIS DISEASE
+Alternaria fungi can cause brown spots and dry patches on groundnut leaves. Brown or dry patches may start at leaf tips or edges. Leaves may curl or become brittle. Some other problems can look similar.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Indofil M-45
+Active ingredient / formulation: Mancozeb 75 WP
+Fungicide group: M03
+Example medicine quantity: 1.5 kg/ha
+Example spray water quantity: 500 L/ha
+Additional ingredient: None stated
+Conditions and important directions: Research trial quantity. The trial used a foliar spray of 1.5 kg product in 500 L water per hectare. This is not a verified local label dose.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check leaf tips and edges often, especially in warm, damp weather.
+- Where possible, avoid keeping leaves wet for a long time when watering.
+- Ask a local crop adviser about suitable resistant varieties.
+- Rotate crops where possible and keep records of affected areas and past sprays.
+
+5. WHEN TO CHECK AGAIN
+Mark the first affected plants. Check again after damp weather. If more plants develop spots, arrange a field check.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Check nearby plants
+
+
+========== MILD ==========
+SEVERITY: Mild
+SCREEN TITLE: Alternaria Leaf Spot — Mild
+PHOTO RESULT: Leaf affected: {percentage}% • Mild
+SUMMARY: Check if brown patches are spreading.
+
+1. WHAT TO DO TODAY
+Walk through different parts of the field. Look for spots joining together and drying leaf edges. Record rain, watering, and any earlier spraying.
+
+2. ABOUT THIS DISEASE
+Alternaria fungi can cause brown spots and dry patches on groundnut leaves. Brown or dry patches may start at leaf tips or edges. Leaves may curl or become brittle. Some other problems can look similar.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Tilt
+Active ingredient / formulation: Propiconazole 25 EC
+Fungicide group: 3
+Example medicine quantity: 500 mL/ha
+Example spray water quantity: 500 L/ha
+Additional ingredient: None stated
+Conditions and important directions: Research trial quantity. The trial used 500 mL product and 500 L water per hectare. Do not use the trial tank example as a general mixing instruction.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check leaf tips and edges often, especially in warm, damp weather.
+- Where possible, avoid keeping leaves wet for a long time when watering.
+- Ask a local crop adviser about suitable resistant varieties.
+- Rotate crops where possible and keep records of affected areas and past sprays.
+
+5. WHEN TO CHECK AGAIN
+Compare the same plants at the next check. Ask for help if new patches appear or leaves look badly scorched.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Record field symptoms
+
+
+========== MODERATE ==========
+SEVERITY: Moderate
+SCREEN TITLE: Alternaria Leaf Spot — Moderate
+PHOTO RESULT: Leaf affected: {percentage}% • Moderate
+SUMMARY: Arrange a field check today.
+
+1. WHAT TO DO TODAY
+Check different parts of the field. Note leaf drop, new brown spots, remaining green leaves, recent wet weather, and the crop stage.
+
+2. ABOUT THIS DISEASE
+Alternaria fungi can cause brown spots and dry patches on groundnut leaves. Brown or dry patches may start at leaf tips or edges. Leaves may curl or become brittle. Some other problems can look similar.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Caviet
+Active ingredient / formulation: Tebuconazole 25 WG
+Fungicide group: 3
+Example medicine quantity: 500 g/ha
+Example spray water quantity: 500 L/ha
+Additional ingredient: None stated
+Conditions and important directions: Research trial quantity. The trial used 500 g product and 500 L water per hectare. WG granules are measured by weight.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check leaf tips and edges often, especially in warm, damp weather.
+- Where possible, avoid keeping leaves wet for a long time when watering.
+- Ask a local crop adviser about suitable resistant varieties.
+- Rotate crops where possible and keep records of affected areas and past sprays.
+
+5. WHEN TO CHECK AGAIN
+Take close-up and wider photos. Check remaining green leaves for new spots and record leaf loss.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review field and spray history
+
+
+========== SEVERE ==========
+SEVERITY: Severe
+SCREEN TITLE: Alternaria Leaf Spot — Severe
+PHOTO RESULT: Leaf affected: {percentage}% • Severe
+SUMMARY: Check the whole field urgently for leaf loss.
+
+1. WHAT TO DO TODAY
+Inspect several patches. Take close-up and wider photos. Check how many green leaves remain and how close the crop is to harvest.
+
+2. ABOUT THIS DISEASE
+Alternaria fungi can cause brown spots and dry patches on groundnut leaves. Brown or dry patches may start at leaf tips or edges. Leaves may curl or become brittle. Some other problems can look similar.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Score
+Active ingredient / formulation: Difenoconazole 25 EC
+Fungicide group: 3
+Example medicine quantity: 500 mL/ha
+Example spray water quantity: 500 L/ha
+Additional ingredient: None stated
+Conditions and important directions: Research trial quantity. The trial used 500 mL product and 500 L water per hectare. The photo score does not justify raising the dose.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check leaf tips and edges often, especially in warm, damp weather.
+- Where possible, avoid keeping leaves wet for a long time when watering.
+- Ask a local crop adviser about suitable resistant varieties.
+- Rotate crops where possible and keep records of affected areas and past sprays.
+
+5. WHEN TO CHECK AGAIN
+Track new spots on green leaves. Ask whether further treatment would protect enough healthy leaves this late in the crop.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review harvest and treatment options
+
+
+========== SHARED FIELD QUESTIONS ==========
+Ask farmer simple Yes / No / Unsure questions:
+- Are similar spots visible on several plants?
+- Are fresh spots showing in new field areas?
+- Are many leaves falling from several plants?
+- Has the weather been wet or humid recently?
+- What was the last fungicide used, and when?
+- What is the crop stage and planned harvest date?
+
+========== MEDICINE DATA / INTERNAL DETAILS ==========
+Other research example: SAAF (carbendazim 12% + mancozeb 63% WP; Groups 1 + M03), 500 g/ha in the Gujarat field trial. Store as research-only until product and local directions are verified.
+Keep product source country, research/label evidence type, full product formulation, conditions, restrictions and references below as structured database data. Do not remove country metadata just because the main card hides it.
+
+REFERENCES
+
+[1] ICRISAT. Groundnut Diseases. Alternaria Leaf Blight section.
+    https://oar.icrisat.org/7190/1/IB_GroundnutDiseases-2012.pdf#page=32
+
+[2] Indian Phytopathology. Occurrence of Alternaria leaf blight of
+    groundnut in Gujarat and reaction of some genotypes against the disease.
+    https://epubs.icar.org.in/index.php/IPPJ/article/view/16083
+
+[3] Dual Role of Triazole Fungicides in Managing Alternaria Blight and
+    Promoting Growth in Groundnut (Arachis hypogaea L.). Crops, 5(5), 60.
+    See sections 2.2–2.4, Table 1 for rates, and Table 2 for disease intensity.
+    https://www.mdpi.com/2673-7655/5/5/60
+
+[4] Jadon, Holajjer, Koradia, and Padavi (2026). Management of Alternaria
+    leaf spot and blight of groundnut using fungicides.
+    Indian Journal of Plant Protection, 54(1), 5–9.
+    https://epubs.icar.org.in/index.php/IJPP/article/view/178440
+    https://www.researchgate.net/publication/404493830_Management_of_Alternaria_leaf_spot_and_blight_of_groundnut_using_fungicides
+
+[5] Elucidating Etiological Complexity and Predicting Disease
+    Predisposition Factors of Alternaria Leaf Blight in Groundnut.
+    https://www.mdpi.com/2036-7481/17/10/210
+
+[6] Journal of Oilseeds Research. Genetic variability for Alternaria
+    leaf blight resistance in groundnut genotypes.
+    https://epubs.icar.org.in/index.php/JOR/article/view/141188
+
+[7] Tamil Nadu Agricultural University Agritech Portal.
+    Groundnut Alternaria leaf disease, symptoms and management.
+    https://www.agritech.tnau.ac.in/crop_protection/groundnut_diseases/groundnut_d6.html
+
+[8] Bioactivity and mechanisms of Ewingella americana for the control
+    of Alternaria leaf spot on peanut. Physiological and Molecular
+    Plant Pathology, 142, 103088.
+    https://doi.org/10.1016/j.pmpp.2025.103088
+
+[9] India Directorate of Plant Protection, Quarantine & Storage.
+    Difenoconazole 25% EC (Syngenta India) leaflet, groundnut row, p. 14.
+    https://ppqs.gov.in/sites/default/files/difenoconazole_25_ec93fsyngenta_india_limited_1.pdf#page=14
+
+[10] CropLife Australia. Fungicide Resistance Management Strategies,
+     peanut section. Supporting guidance on fungicide groups.
+     https://www.croplife.org.au/resources/programs/resistance-management/fungicide-resistance-management-strategies/
+
+[11] U.S. EPA. National Pesticide Applicator Certification Core Manual,
+     Second Edition. Sprayer calibration, label use, and drift prevention.
+     https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017DIK.txt

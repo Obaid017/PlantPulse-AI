@@ -30,7 +30,7 @@ export default function ResultScreen({ navigation, route }) {
           {lowConfidence ? 'Please try another photo' : healthy ? 'Your leaf looks healthy' : report.disease_name || report.disease || 'Disease detected'}
         </Text>
         {lowConfidence ? (
-          <Text style={{ color: colors.muted, lineHeight: 24, marginTop: 10 }}>We could not identify this leaf confidently. Take a clearer photo and try again.\nبراہ کرم صاف تصویر دوبارہ لیں۔</Text>
+          <Text style={{ color: colors.muted, lineHeight: 24, marginTop: 10 }}>We could not identify this leaf confidently. Take a clearer photo and try again.</Text>
         ) : (
           <Text style={{ color: colors.muted, marginTop: 8, fontSize: 16 }}>Model confidence: {confidence.toFixed(1)}%</Text>
         )}

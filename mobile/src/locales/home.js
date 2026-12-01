@@ -1,6 +1,6 @@
 export default {
   farmer: 'Farmer',
-  greeting: (name) => `Hello, ${name}`,
+  greeting: 'Hello, ',
   introduction: 'Check your groundnut leaves early to protect your crop.',
   checkHeading: 'Check a leaf',
   checkDescription: 'Take a photo of one groundnut leaf to find disease early.',
@@ -15,8 +15,6 @@ export default {
   tip: 'Tip',
   tipDescription: 'Check your leaves often, especially after rain, so problems are noticed early.',
   learn: 'Learn',
-  seeAll: 'See all',
-  seeAllGuides: 'See all learning guides',
   videoTitle: 'How to take a clear leaf photo',
   videoDescription: 'Video · sample placeholder',
   openProfile: (name) => `Open profile for ${name}`,

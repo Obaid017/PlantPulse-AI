@@ -1,0 +1,236 @@
+GROUNDNUT GUARD — RUST — RECOMMENDATIONS
+FORMAT: Simple farmer-facing Treatment & Prevention screen + internal medicine details
+VERSION: 2026-12-01 | DRAFT FOR CODEX / SUPABASE IMPORT
+
+DISEASE KEY: rust
+DISEASE NAME: Rust
+CAUSE: Groundnut rust is caused by the fungus Puccinia arachidis.
+SYMPTOMS: Small, raised orange-brown spots often appear under leaves. Look closely at lower leaves.
+PHOTO RESULT: Leaf affected: {percentage}% • {severity}
+
+DISPLAY AND SAFETY RULES (FOR CODEX / DATABASE, NOT A LARGE ON-SCREEN BANNER)
+- On the main Treatment screen use the numbered sections below, short sentences and clear numbers.
+- Do not show a prominent "Reference label — not verified for Pakistan" badge.
+- Show a small "Example quantity; check the product label for your area" line beside any unverified example quantities; place source region, regulatory status and original source link inside expandable Product Details.
+- The quantity below is NOT automatically a dose to use. Never give an unconditional spray instruction from these reference numbers. Only enable a live dose calculator after the exact product/formulation, crop/disease approval for the farmer's location, field conditions, spray history and harvest interval are confirmed.
+- If original research provides a trial rate but no locally applicable label, mark it as "research trial quantity" and do not turn it into a live spray calculator.
+- Do not derive a dose from the picture severity. Low/Mild/Moderate/Severe describe the photographed leaf, NOT the whole crop.
+- Never invent spray water, tank-mixing rates, timing, or label directions. If the source does not specify water, show "Not specified in the source".
+- Display the additional ingredient only if stated for that specific product and conditions.
+- If the image prediction is uncertain, damaged area = 0% with diseased prediction, or symptoms do not match, hide the medicine/spray quantity and request another photo and field check.
+- If multiple plants have spots, new patches appear, or widespread leaf drop occurs, ask for a field check even if the photograph says Low.
+- Keep medicines optional, not preselected. A featured example is NOT proven best for that photo severity.
+- Language fields: English below is the source-of-truth draft. Translate into farmer-friendly Urdu separately; retain exact medicine brands, chemical names, quantities and units.
+- Save source links, conditions, formulation, units, and approval status as structured metadata, not only text.
+- 1 hectare ≈ 2.471 acres. Convert only if necessary, using 1 acre = 0.404686 hectare.
+
+
+========== LOW ==========
+SEVERITY: Low
+SCREEN TITLE: Rust — Low
+PHOTO RESULT: Leaf affected: {percentage}% • Low
+SUMMARY: Check nearby plants for early rust signs.
+
+1. WHAT TO DO TODAY
+Turn over lower leaves on several plants. Look for small raised orange-brown spots. Take a clear underside photo if unsure.
+
+2. ABOUT THIS DISEASE
+Groundnut rust is caused by the fungus Puccinia arachidis. Small, raised orange-brown spots often appear under leaves. Look closely at lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Submarino Chlorothalonil 720
+Active ingredient / formulation: Chlorothalonil 720 g/L
+Fungicide group: M5
+Example medicine quantity: 1.8 L/ha when rust is present (within a 1.1–1.8 L/ha range)
+Example spray water quantity: Not specified in the source
+Additional ingredient: None stated
+Conditions and important directions: Reference label example: the source lists 1.1–1.8 L/ha and specifies the upper rate when rust appears. Other timing requirements vary by region. It prohibits feeding peanut vines to livestock.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly, especially during wet weather.
+- Remove volunteer groundnut plants and manage infected crop remains.
+- Rotate crops where practical.
+- Ask about rust-resistant varieties suitable for your area.
+
+5. WHEN TO CHECK AGAIN
+Mark affected plants. Check again after rain or heavy dew; seek help if new spots appear on many plants.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Check nearby plants
+
+
+========== MILD ==========
+SEVERITY: Mild
+SCREEN TITLE: Rust — Mild
+PHOTO RESULT: Leaf affected: {percentage}% • Mild
+SUMMARY: Check how far rust has spread.
+
+1. WHAT TO DO TODAY
+Inspect different parts of the field. Record affected patches, new spots and the last spray date.
+
+2. ABOUT THIS DISEASE
+Groundnut rust is caused by the fungus Puccinia arachidis. Small, raised orange-brown spots often appear under leaves. Look closely at lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Kencozeb Endure
+Active ingredient / formulation: Mancozeb 750 g/kg
+Fungicide group: M3
+Example medicine quantity: 1.7–2.2 kg/ha
+Example spray water quantity: Not specified in the source
+Additional ingredient: None stated
+Conditions and important directions: Reference label range. The example lists 10–14 days between sprays after symptoms appear or 7–10 days in its preventative use; use the higher end of the range when weather favours rust. It lists 14 days before harvest or grazing.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly, especially during wet weather.
+- Remove volunteer groundnut plants and manage infected crop remains.
+- Rotate crops where practical.
+- Ask about rust-resistant varieties suitable for your area.
+
+5. WHEN TO CHECK AGAIN
+Check the same areas again and record where new spots appear. Keep the last spray details.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Record field symptoms
+
+
+========== MODERATE ==========
+SEVERITY: Moderate
+SCREEN TITLE: Rust — Moderate
+PHOTO RESULT: Leaf affected: {percentage}% • Moderate
+SUMMARY: Arrange a field check today.
+
+1. WHAT TO DO TODAY
+Check whether rust is in one patch or many. Note green leaves left, wet weather, last spray date and planned harvest.
+
+2. ABOUT THIS DISEASE
+Groundnut rust is caused by the fungus Puccinia arachidis. Small, raised orange-brown spots often appear under leaves. Look closely at lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Tebby 430
+Active ingredient / formulation: Tebuconazole 430 g/L
+Fungicide group: 3
+Example medicine quantity: 290 mL/ha only when exactly one of high field disease or wet weather applies
+Example spray water quantity: At least 100 L/ha for ground spray
+Additional ingredient: Agridex 1 L/ha for the cited ground-spray directions
+Conditions and important directions: Conditional reference example. If both high field disease and wet weather are confirmed the example uses 440 mL/ha; if only one, 290 mL/ha. The cited product also specifies a 21-day wait before harvest or grazing. Do not select from photo severity.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly, especially during wet weather.
+- Remove volunteer groundnut plants and manage infected crop remains.
+- Rotate crops where practical.
+- Ask about rust-resistant varieties suitable for your area.
+
+5. WHEN TO CHECK AGAIN
+Check remaining green leaves for fresh rust spots. Record new affected areas and last spray date.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review spray conditions
+
+
+========== SEVERE ==========
+SEVERITY: Severe
+SCREEN TITLE: Rust — Severe
+PHOTO RESULT: Leaf affected: {percentage}% • Severe
+SUMMARY: Seek urgent field advice.
+
+1. WHAT TO DO TODAY
+Take close-up underside photos and wider field photos. Check remaining green leaves and planned harvest date.
+
+2. ABOUT THIS DISEASE
+Groundnut rust is caused by the fungus Puccinia arachidis. Small, raised orange-brown spots often appear under leaves. Look closely at lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Tebby 430
+Active ingredient / formulation: Tebuconazole 430 g/L
+Fungicide group: 3
+Example medicine quantity: 440 mL/ha only when BOTH high field disease and wet weather are confirmed; otherwise a different conditional rate applies
+Example spray water quantity: At least 100 L/ha for ground spray
+Additional ingredient: Agridex 1 L/ha for the cited ground-spray directions
+Conditions and important directions: Conditional reference example. The source lists 290 mL/ha when exactly one of the two conditions applies and 440 mL/ha when both apply. It specifies a 21-day wait before harvest or grazing; if harvest is too close, do not calculate a spray quantity.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly, especially during wet weather.
+- Remove volunteer groundnut plants and manage infected crop remains.
+- Rotate crops where practical.
+- Ask about rust-resistant varieties suitable for your area.
+
+5. WHEN TO CHECK AGAIN
+Check fresh spots on remaining healthy leaves. Ask if further treatment would help at this crop stage.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review harvest and treatment options
+
+
+========== SHARED FIELD QUESTIONS ==========
+Ask farmer simple Yes / No / Unsure questions:
+- Are similar spots visible on several plants?
+- Are fresh spots showing in new field areas?
+- Are many leaves falling from several plants?
+- Has the weather been wet or humid recently?
+- What was the last fungicide used, and when?
+- What is the crop stage and planned harvest date?
+
+========== MEDICINE DATA / INTERNAL DETAILS ==========
+Additional reference option: Imtrade Cracker 250 EC (propiconazole 250 g/L, Group 3), 600 mL/ha in a specified rust-label example. Propiconazole and tebuconazole share Group 3.
+Keep product source country, research/label evidence type, full product formulation, conditions, restrictions and references below as structured database data. Do not remove country metadata just because the main card hides it.
+
+REFERENCES
+
+[1] Australian Pesticides and Veterinary Medicines Authority (APVMA).
+    Submarino Chlorothalonil 720 Fungicide, peanut directions, p. 7.
+    https://elabels.apvma.gov.au/92692ELBL.pdf#page=7
+
+[2] APVMA. Kenso Agcare Kencozeb Endure Fungicide, peanut directions, p. 7.
+    https://elabels.apvma.gov.au/94441ELBL.pdf#page=7
+
+[3] APVMA. Tebby 430 Fungicide, peanut directions, p. 8.
+    https://elabels.apvma.gov.au/82030ELBL.pdf#page=8
+
+[4] APVMA. Imtrade Cracker 250 EC Fungicide, peanut-rust directions, p. 9.
+    https://elabels.apvma.gov.au/63820ELBL.pdf#page=9
+
+[5] Grains Research and Development Corporation (GRDC). GrowNotes:
+    Peanuts, Northern Region, Diseases section.
+    https://grdc.com.au/__data/assets/pdf_file/0020/315308/GRDC-GrowNotes-Peanuts-Northern.pdf#page=119
+
+[6] Kelly et al. (2012). Reduced fungicide use on a new Australian peanut
+    cultivar, highly resistant to the late leaf spot and rust pathogens.
+    Australasian Plant Pathology, 41, 359–373.
+    https://era.dpi.qld.gov.au/id/eprint/4019/
+
+[7] Kamble, S. K. and Patil, B. J. (2019). Efficacy of foliar spray
+    applications of plant extracts against groundnut rust. Current Research
+    in Environmental & Applied Mycology, 9(1), 113–121.
+    https://www.creamjournal.org/pdf/CREAM_9_1_12.pdf
+    https://www.researchgate.net/publication/335014271_Efficacy_of_foliar_spray_applications_of_plant_extracts_against_groundnut_rust
+
+[8] CropLife Australia. Fungicide Resistance Management Strategies.
+    Peanut section covering leaf spot, rust, and net blotch.
+    https://www.croplife.org.au/resources/programs/resistance-management/fungicide-resistance-management-strategies/
+
+[9] U.S. Environmental Protection Agency. National Pesticide Applicator
+    Certification Core Manual, Second Edition. Label interpretation,
+    sprayer calibration, and drift prevention.
+    https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017DIK.txt
+
+[10] ICRISAT. Groundnut Production in Nigeria. Groundnut rust section.
+     https://oar.icrisat.org/8856/1/2015-084%20Gnut%20Production%20in%20Nigeria.pdf#page=28
+
+[11] Queensland Poisons Information Centre. Hairy thornapple (Datura metel).
+     https://www.poisonsinfo.health.qld.gov.au/plants-and-mushrooms/hairy-thornapple-datura-metel

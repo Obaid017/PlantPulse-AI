@@ -1,0 +1,250 @@
+GROUNDNUT GUARD — LATE LEAF SPOT — RECOMMENDATIONS
+FORMAT: Simple farmer-facing Treatment & Prevention screen + internal medicine details
+VERSION: 2026-12-01 | DRAFT FOR CODEX / SUPABASE IMPORT
+
+DISEASE KEY: late_leaf_spot
+DISEASE NAME: Late Leaf Spot
+CAUSE: A fungus causes Late Leaf Spot. The name "Late" does not mean the photo must have severe damage.
+SYMPTOMS: Look for dark, nearly round spots, often underneath lower leaves. Bad infections can cause leaves to fall.
+PHOTO RESULT: Leaf affected: {percentage}% • {severity}
+
+DISPLAY AND SAFETY RULES (FOR CODEX / DATABASE, NOT A LARGE ON-SCREEN BANNER)
+- On the main Treatment screen use the numbered sections below, short sentences and clear numbers.
+- Do not show a prominent "Reference label — not verified for Pakistan" badge.
+- Show a small "Example quantity; check the product label for your area" line beside any unverified example quantities; place source region, regulatory status and original source link inside expandable Product Details.
+- The quantity below is NOT automatically a dose to use. Never give an unconditional spray instruction from these reference numbers. Only enable a live dose calculator after the exact product/formulation, crop/disease approval for the farmer's location, field conditions, spray history and harvest interval are confirmed.
+- If original research provides a trial rate but no locally applicable label, mark it as "research trial quantity" and do not turn it into a live spray calculator.
+- Do not derive a dose from the picture severity. Low/Mild/Moderate/Severe describe the photographed leaf, NOT the whole crop.
+- Never invent spray water, tank-mixing rates, timing, or label directions. If the source does not specify water, show "Not specified in the source".
+- Display the additional ingredient only if stated for that specific product and conditions.
+- If the image prediction is uncertain, damaged area = 0% with diseased prediction, or symptoms do not match, hide the medicine/spray quantity and request another photo and field check.
+- If multiple plants have spots, new patches appear, or widespread leaf drop occurs, ask for a field check even if the photograph says Low.
+- Keep medicines optional, not preselected. A featured example is NOT proven best for that photo severity.
+- Language fields: English below is the source-of-truth draft. Translate into farmer-friendly Urdu separately; retain exact medicine brands, chemical names, quantities and units.
+- Save source links, conditions, formulation, units, and approval status as structured metadata, not only text.
+- 1 hectare ≈ 2.471 acres. Convert only if necessary, using 1 acre = 0.404686 hectare.
+
+
+========== LOW ==========
+SEVERITY: Low
+SCREEN TITLE: Late Leaf Spot — Low
+PHOTO RESULT: Leaf affected: {percentage}% • Low
+SUMMARY: Check the undersides of lower leaves today.
+
+1. WHAT TO DO TODAY
+Inspect leaves on nearby plants and in other field areas. Look for dark round spots, especially underneath. Mark affected locations.
+
+2. ABOUT THIS DISEASE
+A fungus causes Late Leaf Spot. The name "Late" does not mean the photo must have severe damage. Look for dark, nearly round spots, often underneath lower leaves. Bad infections can cause leaves to fall.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Submarino Chlorothalonil 720
+Active ingredient / formulation: Chlorothalonil 720 g/L
+Fungicide group: M5
+Example medicine quantity: 1.1–1.8 L/ha
+Example spray water quantity: Not specified in the source
+Additional ingredient: None stated
+Conditions and important directions: Reference label range. The higher end is linked to conditions favouring leaf spot. The source prohibits feeding peanut vines to livestock.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves often, especially after wet weather.
+- Rotate crops and manage infected crop remains and volunteer groundnut plants.
+- Ask about locally suitable resistant groundnut varieties.
+- Keep photos, spray records and notes about leaf drop.
+
+5. WHEN TO CHECK AGAIN
+Check marked plants after rain or heavy dew. Ask for help if new spots appear elsewhere.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Check nearby plants
+
+
+========== MILD ==========
+SEVERITY: Mild
+SCREEN TITLE: Late Leaf Spot — Mild
+PHOTO RESULT: Leaf affected: {percentage}% • Mild
+SUMMARY: Check if spots are spreading or leaves are falling.
+
+1. WHAT TO DO TODAY
+Walk through different parts of the field. Note dark spots, leaf drop, recent rain and any previous spray.
+
+2. ABOUT THIS DISEASE
+A fungus causes Late Leaf Spot. The name "Late" does not mean the photo must have severe damage. Look for dark, nearly round spots, often underneath lower leaves. Bad infections can cause leaves to fall.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Imtrade Cracker 250 EC
+Active ingredient / formulation: Propiconazole 250 g/L
+Fungicide group: 3
+Example medicine quantity: 400–600 mL/ha
+Example spray water quantity: Not specified in the source
+Additional ingredient: None stated
+Conditions and important directions: Reference label range. The cited directions use 14-day intervals while disease-favouring weather continues, a 14-day preharvest wait, a maximum of five sprays per season and fungicide-group rotation after three consecutive solo applications.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves often, especially after wet weather.
+- Rotate crops and manage infected crop remains and volunteer groundnut plants.
+- Ask about locally suitable resistant groundnut varieties.
+- Keep photos, spray records and notes about leaf drop.
+
+5. WHEN TO CHECK AGAIN
+Compare the same field patches at the next check. Record new spots and leaf drop.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Record field symptoms
+
+
+========== MODERATE ==========
+SEVERITY: Moderate
+SCREEN TITLE: Late Leaf Spot — Moderate
+PHOTO RESULT: Leaf affected: {percentage}% • Moderate
+SUMMARY: Arrange a field check today.
+
+1. WHAT TO DO TODAY
+Check several patches for leaf drop and how many green leaves remain. Note recent wet weather, the previous spray and planned harvest.
+
+2. ABOUT THIS DISEASE
+A fungus causes Late Leaf Spot. The name "Late" does not mean the photo must have severe damage. Look for dark, nearly round spots, often underneath lower leaves. Bad infections can cause leaves to fall.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Tebby 430
+Active ingredient / formulation: Tebuconazole 430 g/L
+Fungicide group: 3
+Example medicine quantity: 175, 290 or 440 mL/ha (conditional)
+Example spray water quantity: At least 100 L/ha for ground spray
+Additional ingredient: Agridex 1 L/ha for the cited ground-spray directions
+Conditions and important directions: Reference label conditions: 175 mL/ha for its low-field-disease case; 290 mL/ha if high field disease OR wet weather, but not both; 440 mL/ha if both are present. The cited directions specify a 21-day wait before harvest or grazing. The leaf-photo percentage alone cannot select the rate.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves often, especially after wet weather.
+- Rotate crops and manage infected crop remains and volunteer groundnut plants.
+- Ask about locally suitable resistant groundnut varieties.
+- Keep photos, spray records and notes about leaf drop.
+
+5. WHEN TO CHECK AGAIN
+Watch remaining green leaves for new spots. Check the previous spray group before another spray.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review spray conditions
+
+
+========== SEVERE ==========
+SEVERITY: Severe
+SCREEN TITLE: Late Leaf Spot — Severe
+PHOTO RESULT: Leaf affected: {percentage}% • Severe
+SUMMARY: Check urgently for widespread leaf drop and harvest timing.
+
+1. WHAT TO DO TODAY
+Take close-up and wider field photos. Record leaf loss, green leaves remaining and when harvest is planned.
+
+2. ABOUT THIS DISEASE
+A fungus causes Late Leaf Spot. The name "Late" does not mean the photo must have severe damage. Look for dark, nearly round spots, often underneath lower leaves. Bad infections can cause leaves to fall.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Tebby 430
+Active ingredient / formulation: Tebuconazole 430 g/L
+Fungicide group: 3
+Example medicine quantity: 290 or 440 mL/ha (conditional)
+Example spray water quantity: At least 100 L/ha for ground spray
+Additional ingredient: Agridex 1 L/ha for the cited ground-spray directions
+Conditions and important directions: Reference label conditions: 440 mL/ha applies only when BOTH high field disease and wet weather are confirmed; 290 mL/ha applies if exactly one is present. The example requires 21 days before harvest/grazing. If harvest would be sooner, do not calculate a spray quantity.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves often, especially after wet weather.
+- Rotate crops and manage infected crop remains and volunteer groundnut plants.
+- Ask about locally suitable resistant groundnut varieties.
+- Keep photos, spray records and notes about leaf drop.
+
+5. WHEN TO CHECK AGAIN
+Ask an adviser whether protecting the remaining green leaves is still worthwhile.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review harvest and treatment options
+
+
+========== SHARED FIELD QUESTIONS ==========
+Ask farmer simple Yes / No / Unsure questions:
+- Are similar spots visible on several plants?
+- Are fresh spots showing in new field areas?
+- Are many leaves falling from several plants?
+- Has the weather been wet or humid recently?
+- What was the last fungicide used, and when?
+- What is the crop stage and planned harvest date?
+
+========== MEDICINE DATA / INTERNAL DETAILS ==========
+Tebuconazole and propiconazole are both fungicide Group 3; switching between them does not change mode-of-action group.
+Keep product source country, research/label evidence type, full product formulation, conditions, restrictions and references below as structured database data. Do not remove country metadata just because the main card hides it.
+
+REFERENCES
+
+[1] ICRISAT. Groundnut Diseases. Late Leaf Spot section.
+    https://oar.icrisat.org/7190/1/IB_GroundnutDiseases-2012.pdf#page=12
+
+[2] NC State Extension. Peanut Leaf Spots.
+    https://content.ces.ncsu.edu/early-leaf-spot-of-peanut-1
+
+[3] Anco et al. (2020). Peanut Yield Loss in the Presence of Defoliation
+    Caused by Late or Early Leaf Spot. Plant Disease, 104, 1390–1399.
+    https://doi.org/10.1094/PDIS-11-19-2286-RE
+
+[4] Waliyar, Adamou and Traoré (2000). Rational Use of Fungicide
+    Applications to Maximize Peanut Yield Under Foliar Disease Pressure
+    in West Africa. Plant Disease, 84, 1203–1211.
+    https://pubmed.ncbi.nlm.nih.gov/30832168/
+
+[5] Indian Phytopathology. Comparative economics of spray scheduling for
+    the management of late leaf spot of groundnut. 69(2), 149–154.
+    https://epubs.icar.org.in/index.php/IPPJ/article/view/58381
+
+[6] ‘IAC SEMPRE VERDE’: a wild-derived peanut cultivar highly resistant
+    to foliar diseases. Brazilian cultivar field trials.
+    https://www.scielo.br/j/cbab/a/DrmnLRQJwgFgb6jZ9b64WQM/?format=html&lang=en
+
+[7] Australian Pesticides and Veterinary Medicines Authority (APVMA).
+    Submarino Chlorothalonil 720 Fungicide, peanut directions, p. 7.
+    https://elabels.apvma.gov.au/92692ELBL.pdf#page=7
+
+[8] APVMA. Imtrade Cracker 250 EC Fungicide, peanut leaf spot directions, p. 9.
+    https://elabels.apvma.gov.au/63820ELBL.pdf#page=9
+
+[9] APVMA. Tebby 430 Fungicide. Mixing instructions and peanut directions.
+    https://elabels.apvma.gov.au/82030ELBL.pdf#page=8
+
+[10] CropLife Australia. Fungicide Resistance Management Strategies,
+     peanut section.
+     https://www.croplife.org.au/resources/programs/resistance-management/fungicide-resistance-management-strategies/
+
+[11] U.S. EPA. National Pesticide Applicator Certification Core Manual,
+     Second Edition. Sprayer calibration, label directions, and spray drift.
+     https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017DIK.txt
+
+[12] Jash and Sarkar (2017). Implication of Fungicide Application Regimes
+     and Post Spray Irrigation on Late Leaf Spot and its Residual Impact
+     on Stem Rot of Groundnut. Indian Phytopathology, 70(4), 426–431.
+     https://www.researchgate.net/publication/322678299_Implication_of_Fungicide_Application_Regimes_and_Post_Spray_Irrigation_on_Late_Leaf_Spot_and_its_Residual_Impact_on_Stem_Rot_of_Groundnut
+
+[13] Anco, Hiers and Thomas (2020). Improved Management Efficacy of Late
+     Leaf Spot on Peanut Through Combined Application of Prothioconazole
+     with Fluxapyroxad and Pyraclostrobin. Agronomy, 10(2), 298.
+     https://www.mdpi.com/2073-4395/10/2/298
+
+[14] Kishore and Pande (2005). Integrated management of late leaf spot
+     and rust diseases of groundnut with Prosopis juliflora leaf extract
+     and chlorothalonil. International Journal of Pest Management,
+     51(4), 325–332.
+     https://oar.icrisat.org/3967/

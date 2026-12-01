@@ -3,8 +3,9 @@ import { Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleShe
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import MainHeader, { getFirstName } from '../components/MainHeader';
 import PrimaryButton from '../components/PrimaryButton';
+import { useAppFonts } from '../context/FontContext';
 import { useAuth } from '../context/AuthContext';
 import copy from '../locales/scan';
 import { prepareLeafPhoto } from '../services/imageProcessingService';
@@ -57,12 +58,13 @@ function PhotoButton({ label, icon, onPress, disabled, secondary, font }) {
 export default function ScanScreen({ navigation, route }) {
   const { session } = useAuth();
   const isFocused = useIsFocused();
-  const fonts = useMainFonts();
+  const fonts = useAppFonts();
   const operation = useRef(null);
   const [photo, setPhoto] = useState(null);
   const [liveReport, setLiveReport] = useState(null);
   const [activity, setActivity] = useState(null);
   const [analysis, setAnalysis] = useState(null);
+  const [photoError, setPhotoError] = useState(false);
   const busy = activity !== null;
   const startFresh = route?.params?.resetScan;
 
@@ -89,7 +91,7 @@ export default function ScanScreen({ navigation, route }) {
     try {
       const result = await pick();
       if (!result || result.canceled || operation.current !== request) return;
-      if (!result.assets?.length) throw new Error(copy.chooseAnother);
+      if (!result.assets?.length) throw new Error('The picker returned no photo.');
 
       const preparedPhoto = await prepareLeafPhoto(result.assets[0]);
       if (operation.current !== request) return;
@@ -97,7 +99,7 @@ export default function ScanScreen({ navigation, route }) {
       setPhoto(preparedPhoto);
     } catch {
       if (operation.current === request) {
-        Alert.alert(copy.photoUnavailable, copy.chooseAnother);
+        setPhotoError(true);
       }
     } finally {
       if (operation.current === request) {
@@ -106,6 +108,12 @@ export default function ScanScreen({ navigation, route }) {
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (!photoError) return;
+    Alert.alert(copy.photoUnavailable, copy.chooseAnother);
+    setPhotoError(false);
+  }, [copy, photoError]);
 
   useEffect(() => {
     if (Platform.OS === 'android') {
@@ -197,7 +205,7 @@ export default function ScanScreen({ navigation, route }) {
 
   return (
     <View style={styles.screen}>
-      <MainHeader firstName={getFirstName(session?.user)} fonts={fonts} navigation={navigation} compact />
+      <MainHeader firstName={getFirstName(session?.user)} navigation={navigation} compact />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={[styles.heading, fonts.extraBold]}>{copy.title}</Text>
         <Text style={[styles.description, fonts.regular]}>{copy.description}</Text>

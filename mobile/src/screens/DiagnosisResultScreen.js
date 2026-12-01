@@ -1,12 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Share, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMainFonts } from '../components/MainHeader';
-import { languageKey } from '../locales/language';
-import translations from '../locales/report';
+import { useAppFonts } from '../context/FontContext';
+import copy from '../locales/report';
 
 const palette = {
   white: '#FFFFFF',
@@ -28,23 +25,13 @@ const levels = [
   { name: 'Severe', segment: '#E9604D', fill: '#FCE5E1', text: '#A33224' },
 ];
 
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular', fontWeight: 'normal' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
-
 function readPercent(value) {
   if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 && number <= 100 ? number : null;
 }
 
-function ReportImage({ title, caption, uri, legend, copy, fonts, urdu }) {
+function ReportImage({ title, caption, uri, legend, fonts }) {
   const [failedUri, setFailedUri] = useState(null);
   const available = Boolean(uri && failedUri !== uri);
 
@@ -63,21 +50,21 @@ function ReportImage({ title, caption, uri, legend, copy, fonts, urdu }) {
         ) : (
           <View style={styles.imageFallback}>
             <Ionicons name="image-outline" size={25} color={palette.muted} />
-            <Text style={[styles.imageMissing, fonts.bold, urdu && styles.urduBody]}>{copy.noImage}</Text>
+            <Text style={[styles.imageMissing, fonts.bold]}>{copy.noImage}</Text>
           </View>
         )}
       </View>
       <View style={styles.imageCopy}>
-        <Text accessibilityRole="header" style={[styles.imageTitle, fonts.extraBold, urdu && styles.urduBody]}>{title}</Text>
-        <Text style={[styles.caption, fonts.regular, urdu && styles.urduBody]}>{caption}</Text>
+        <Text accessibilityRole="header" style={[styles.imageTitle, fonts.extraBold]}>{title}</Text>
+        <Text style={[styles.caption, fonts.regular]}>{caption}</Text>
         {legend && available && (
           <View style={styles.legend}>
-            <Text style={[styles.legendLabel, fonts.bold, urdu && styles.urduBody]}>{copy.hotLow}</Text>
+            <Text style={[styles.legendLabel, fonts.bold]}>{copy.hotLow}</Text>
             <View style={[
               styles.legendBar,
-              { experimental_backgroundImage: `linear-gradient(to ${urdu ? 'left' : 'right'}, #3DAE65, #F5E35B, #F5A524, #E83B2E)` },
+              { experimental_backgroundImage: 'linear-gradient(to right, #3DAE65, #F5E35B, #F5A524, #E83B2E)' },
             ]} />
-            <Text style={[styles.legendLabel, fonts.bold, urdu && styles.urduBody]}>{copy.hotHigh}</Text>
+            <Text style={[styles.legendLabel, fonts.bold]}>{copy.hotHigh}</Text>
           </View>
         )}
       </View>
@@ -85,14 +72,14 @@ function ReportImage({ title, caption, uri, legend, copy, fonts, urdu }) {
   );
 }
 
-function SeverityCard({ severity, value, level, healthy, copy, fonts, urdu }) {
+function SeverityCard({ severity, value, level, healthy, fonts }) {
   return (
     <View style={[styles.card, styles.detailsCard]}>
       <View style={styles.severityHeader}>
-        <Text accessibilityRole="header" style={[styles.severityTitle, fonts.bold, urdu && styles.urduBody]}>{copy.severity}</Text>
+        <Text accessibilityRole="header" style={[styles.severityTitle, fonts.bold]}>{copy.severity}</Text>
         {level && (
           <View style={[styles.levelPill, { backgroundColor: level.fill }]}>
-            <Text style={[styles.levelText, { color: level.text }, fonts.extraBold, urdu && styles.urduBody]}>
+            <Text style={[styles.levelText, { color: level.text }, fonts.extraBold]}>
               {copy.levels[level.name]}
             </Text>
           </View>
@@ -101,8 +88,8 @@ function SeverityCard({ severity, value, level, healthy, copy, fonts, urdu }) {
       {severity !== null ? (
         <>
           <View style={styles.severityValueRow}>
-            <Text style={[styles.severityValue, fonts.extraBold, urdu && styles.urduNumber]}>{value}</Text>
-            <Text style={[styles.affected, fonts.regular, urdu && styles.urduBody]}>{copy.affected}</Text>
+            <Text style={[styles.severityValue, fonts.extraBold]}>{value}</Text>
+            <Text style={[styles.affected, fonts.regular]}>{copy.affected}</Text>
           </View>
           <View style={styles.scale}>
             <View style={styles.scaleTrack}>
@@ -110,14 +97,16 @@ function SeverityCard({ severity, value, level, healthy, copy, fonts, urdu }) {
             </View>
             <View style={[
               styles.marker,
-              { start: `${severity}%`, transform: [{ translateX: urdu ? 9 : -9 }] },
+              { start: `${severity}%`, transform: [{ translateX: -9 }] },
             ]} />
           </View>
           <View style={styles.scaleLabels}>
             {levels.map((item, index) => (
               <View key={item.name} style={styles.scaleLabel}>
                 <Text style={[
-                  styles.scaleName, fonts.bold, urdu && styles.urduBody, level === item && { color: item.text },
+                  styles.scaleName,
+                  fonts.bold,
+                  level === item && { color: item.text },
                 ]}>
                   {copy.levels[item.name]}
                 </Text>
@@ -127,7 +116,7 @@ function SeverityCard({ severity, value, level, healthy, copy, fonts, urdu }) {
           </View>
         </>
       ) : (
-        <Text style={[styles.description, fonts.regular, urdu && styles.urduBody]}>
+        <Text style={[styles.description, fonts.regular]}>
           {healthy ? copy.noDisease : copy.unavailable}
         </Text>
       )}
@@ -139,30 +128,12 @@ export default function DiagnosisResultScreen({
   report, savedId, saveFailed, fromHistory, loading, onRetry, onBack, onCheckAnother, onViewTreatment,
 }) {
   const insets = useSafeAreaInsets();
-  const englishFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const fonts = useAppFonts();
 
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
-
-  if (!language) return <View style={styles.screen} />;
-
-  const copy = translations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
-  const direction = urdu && styles.rtl;
   const severity = readPercent(report?.severity_percent);
   const confidence = readPercent(report?.confidence);
   const level = levels.find(({ name }) => name === report?.severity_level);
-  const percent = new Intl.NumberFormat(urdu ? 'ur-PK' : 'en', {
+  const percent = new Intl.NumberFormat('en', {
     style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 2,
   });
   const confidenceText = confidence === null ? null : percent.format(confidence / 100);
@@ -190,18 +161,18 @@ export default function DiagnosisResultScreen({
   }
 
   return (
-    <View style={[styles.screen, direction]}>
+    <View style={styles.screen}>
       <StatusBar barStyle="dark-content" backgroundColor={palette.white} />
       <View style={[styles.header, { paddingTop: Math.max(40, insets.top + 12) }]}>
         <View style={[styles.column, styles.headerRow]}>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack} style={styles.back}>
-            <Ionicons name={urdu ? 'chevron-forward' : 'chevron-back'} size={25} color={palette.darkGreen} />
+            <Ionicons name="chevron-back" size={25} color={palette.darkGreen} />
           </Pressable>
-          <Text accessibilityRole="header" style={[styles.title, fonts.extraBold, urdu && styles.urduBody]}>{copy.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, fonts.extraBold]}>{copy.title}</Text>
           {savedId && (
             <View accessible accessibilityLabel={copy.saved} style={styles.saved}>
               <Ionicons name="checkmark" size={17} color={palette.green} />
-              <Text style={[styles.savedText, fonts.bold, urdu && styles.urduBody]}>{copy.saved}</Text>
+              <Text style={[styles.savedText, fonts.bold]}>{copy.saved}</Text>
             </View>
           )}
         </View>
@@ -211,26 +182,29 @@ export default function DiagnosisResultScreen({
         {loading ? (
           <View style={styles.emptyState} accessibilityLiveRegion="polite">
             <ActivityIndicator color={palette.green} />
-            <Text style={[styles.description, fonts.regular, urdu && styles.urduBody]}>{copy.loading}</Text>
+            <Text style={[styles.description, fonts.regular]}>{copy.loading}</Text>
           </View>
         ) : !report ? (
           <View style={[styles.card, styles.detailsCard]}>
-            <Text style={[styles.imageTitle, fonts.bold, urdu && styles.urduBody]}>{copy.loadError}</Text>
-            <Text style={[styles.description, fonts.regular, urdu && styles.urduBody]}>{copy.loadHelp}</Text>
+            <Text style={[styles.imageTitle, fonts.bold]}>{copy.loadError}</Text>
+            <Text style={[styles.description, fonts.regular]}>{copy.loadHelp}</Text>
             <Pressable accessibilityRole="button" onPress={onRetry} style={styles.retry}>
-              <Text style={[styles.outlineText, fonts.bold, urdu && styles.urduBody]}>{copy.retry}</Text>
+              <Text style={[styles.outlineText, fonts.bold]}>{copy.retry}</Text>
             </Pressable>
           </View>
         ) : (
           <>
             {!usable && (
               <View style={styles.notice}>
-                <Text style={[styles.noticeText, fonts.regular, urdu && styles.urduBody]}>{copy.uncertainNotice}</Text>
+                <Text style={[styles.noticeText, fonts.regular]}>{copy.uncertainNotice}</Text>
               </View>
             )}
             <View style={[styles.card, styles.detailsCard]}>
-              <Text style={[styles.eyebrow, fonts.bold, urdu && styles.urduBody]}>{healthy ? copy.noDisease : copy.detected}</Text>
-              <Text style={[styles.disease, fonts.extraBold, urdu && styles.urduTitle]}>{diseaseName}</Text>
+              <Text style={[styles.eyebrow, fonts.bold]}>{healthy ? copy.noDisease : copy.detected}</Text>
+              <Text style={[
+                styles.disease,
+                fonts.extraBold,
+              ]}>{diseaseName}</Text>
               {confidence !== null ? (
                 <View
                   accessible
@@ -242,20 +216,20 @@ export default function DiagnosisResultScreen({
                   <View style={styles.confidenceTrack}>
                     <View style={[styles.confidenceFill, { width: `${confidence}%` }]} />
                   </View>
-                  <Text style={[styles.sure, fonts.extraBold, urdu && styles.urduBody]}>{copy.sure(confidenceText)}</Text>
+                  <Text style={[styles.sure, fonts.extraBold]}>{copy.sure(confidenceText)}</Text>
                 </View>
               ) : (
-                <Text style={[styles.description, fonts.regular, urdu && styles.urduBody]}>{copy.confidenceMissing}</Text>
+                <Text style={[styles.description, fonts.regular]}>{copy.confidenceMissing}</Text>
               )}
             </View>
             <View style={styles.imagesRow}>
-              <ReportImage title={copy.infected} caption={copy.infectedCaption} uri={report.images?.overlay} {...{ copy, fonts, urdu }} />
-              <ReportImage title={copy.heatmap} caption={copy.heatmapCaption} uri={report.images?.heatmap} legend {...{ copy, fonts, urdu }} />
+              <ReportImage title={copy.infected} caption={copy.infectedCaption} uri={report.images?.overlay} fonts={fonts} />
+              <ReportImage title={copy.heatmap} caption={copy.heatmapCaption} uri={report.images?.heatmap} legend fonts={fonts} />
             </View>
-            <SeverityCard severity={severity} value={severityText} {...{ level, healthy, copy, fonts, urdu }} />
+            <SeverityCard severity={severity} value={severityText} level={level} healthy={healthy} fonts={fonts} />
             {saveFailed && (
               <View style={styles.notice} accessibilityLiveRegion="polite">
-                <Text style={[styles.noticeText, fonts.regular, urdu && styles.urduBody]}>{copy.saveError}</Text>
+                <Text style={[styles.noticeText, fonts.regular]}>{copy.saveError}</Text>
               </View>
             )}
             {usable && (
@@ -270,10 +244,10 @@ export default function DiagnosisResultScreen({
                 })}
                 style={({ pressed }) => [styles.treatment, pressed && styles.pressed]}
               >
-                <Text style={[styles.treatmentText, fonts.extraBold, urdu && styles.urduBody]}>
+                <Text style={[styles.treatmentText, fonts.extraBold]}>
                   {healthy ? copy.healthyCare : copy.treatment}
                 </Text>
-                <Ionicons name={urdu ? 'chevron-back' : 'chevron-forward'} size={24} color={palette.white} />
+                <Ionicons name="chevron-forward" size={24} color={palette.white} />
               </Pressable>
             )}
           </>
@@ -288,7 +262,7 @@ export default function DiagnosisResultScreen({
               onPress={onCheckAnother}
               style={({ pressed }) => [styles.outline, styles.another, pressed && styles.pressed]}
             >
-              <Text style={[styles.outlineText, fonts.bold, urdu && styles.urduBody]}>{copy.checkAnother}</Text>
+              <Text style={[styles.outlineText, fonts.bold]}>{copy.checkAnother}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -296,7 +270,7 @@ export default function DiagnosisResultScreen({
               style={({ pressed }) => [styles.outline, styles.share, pressed && styles.pressed]}
             >
               <Ionicons name="share-social-outline" size={19} color={palette.green} />
-              <Text style={[styles.outlineText, fonts.bold, urdu && styles.urduBody]}>{copy.share}</Text>
+              <Text style={[styles.outlineText, fonts.bold]}>{copy.share}</Text>
             </Pressable>
           </View>
         </View>
@@ -307,7 +281,6 @@ export default function DiagnosisResultScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
-  rtl: { direction: 'rtl' },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   header: { paddingBottom: 10, backgroundColor: palette.white, borderBottomWidth: 1, borderBottomColor: palette.border },
   headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 10 },
@@ -390,7 +363,4 @@ const styles = StyleSheet.create({
     textAlign: 'center', flexShrink: 1, includeFontPadding: false,
   },
   pressed: { opacity: 0.8 },
-  urduBody: { lineHeight: 31 },
-  urduTitle: { lineHeight: 47, letterSpacing: 0 },
-  urduNumber: { lineHeight: 55 },
 });

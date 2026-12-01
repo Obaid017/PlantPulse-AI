@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SEVERITY_LEVELS } from '../data/severityRules';
-import translations from '../locales/history';
-import reportTranslations from '../locales/report';
+import { useAppFonts } from '../context/FontContext';
+import copy from '../locales/history';
+import reportCopy from '../locales/report';
 import { getSavedScanImageUrl } from '../services/scanSaveService';
 
 const badgeColors = {
@@ -31,19 +32,17 @@ function formatScanDate(value, locale, copy) {
   });
 }
 
-export default function HistoryScanCard({ scan, onPress, language, fonts, imageRevision }) {
-  const copy = translations[language];
-  const reportCopy = reportTranslations[language];
-  const urdu = language === 'ur';
-  const locale = urdu ? 'ur-PK' : 'en-GB';
-  const localizedLine = urdu && styles.urduLine;
+export default function HistoryScanCard({ scan, onPress, imageRevision }) {
+  const fonts = useAppFonts();
+  const locale = 'en-GB';
 
   const healthy = scan.status === 'healthy';
   const severity = String(scan.severity_level ?? '').trim().toLowerCase();
   const level = SEVERITY_LEVELS.find((item) => item.toLowerCase() === severity);
   const badge = healthy ? copy.healthyBadge : reportCopy.levels[level] ?? copy.unknownSeverity;
   const badgeStyle = badgeColors[healthy ? 'healthy' : level ?? 'unknown'];
-  const title = healthy ? reportCopy.healthy : scan.disease_name || reportCopy.uncertain;
+  const namedDisease = !healthy && Boolean(scan.disease_name);
+  const title = namedDisease ? scan.disease_name : (healthy ? reportCopy.healthy : reportCopy.uncertain);
   const date = formatScanDate(scan.created_at, locale, copy);
   const percent = scan.severity_percent == null || scan.severity_percent === '' ? null : Number(scan.severity_percent);
   const affected = Number.isFinite(percent) && percent >= 0 && percent <= 100
@@ -87,14 +86,17 @@ export default function HistoryScanCard({ scan, onPress, language, fonts, imageR
       </View>
       <View style={styles.copy}>
         <View style={styles.heading}>
-          <Text style={[styles.title, fonts.extraBold, localizedLine]} numberOfLines={2}>{title}</Text>
-          <Text style={[styles.date, fonts.bold, localizedLine]}>{date}</Text>
+          <Text style={[
+            styles.title,
+            fonts.extraBold,
+          ]} numberOfLines={2}>{title}</Text>
+          <Text style={[styles.date, fonts.bold]}>{date}</Text>
         </View>
         <View style={styles.details}>
           <View style={[styles.badge, { backgroundColor: badgeStyle.backgroundColor }]}>
-            <Text style={[styles.badgeText, { color: badgeStyle.color }, fonts.extraBold, localizedLine]}>{badge}</Text>
+            <Text style={[styles.badgeText, { color: badgeStyle.color }, fonts.extraBold]}>{badge}</Text>
           </View>
-          <Text style={[styles.detail, fonts.regular, localizedLine]}>{detail}</Text>
+          <Text style={[styles.detail, fonts.regular]}>{detail}</Text>
         </View>
       </View>
     </Pressable>
@@ -126,5 +128,4 @@ const styles = StyleSheet.create({
   badge: { borderRadius: 12, paddingHorizontal: 10, minHeight: 22, justifyContent: 'center' },
   badgeText: { fontSize: 13, fontWeight: '800', lineHeight: 18, includeFontPadding: false },
   detail: { flexShrink: 1, color: '#4A5C50', fontSize: 14, lineHeight: 19, includeFontPadding: false },
-  urduLine: { lineHeight: 29 },
 });

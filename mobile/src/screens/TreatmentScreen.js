@@ -1,16 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMainFonts } from '../components/MainHeader';
 import PrimaryButton from '../components/PrimaryButton';
 import { getDiseaseCare } from '../data/diseaseCare';
 import { getSeverityRule, normalizeDiseaseName, SEVERITY_LEVELS } from '../data/severityRules';
-import { languageKey } from '../locales/language';
-import reportTranslations from '../locales/report';
-import translations from '../locales/treatment';
+import { useAppFonts } from '../context/FontContext';
+import reportCopy from '../locales/report';
+import copy from '../locales/treatment';
 import { fetchTreatmentCatalog } from '../services/recommendationService';
 
 const palette = {
@@ -28,105 +25,194 @@ const palette = {
   amberDot: '#F5A524',
 };
 
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
-
-function guidanceText(language, catalogText, localText) {
-  return catalogText?.[language]?.trim() || localText?.[language]?.trim() ||
-    catalogText?.en?.trim() || localText?.en?.trim();
+function guidanceText(catalogText, localText) {
+  return catalogText?.trim() || localText?.trim();
 }
 
-function GuidanceRow({ icon, title, text, fonts, urdu }) {
+function GuidanceRow({ icon, title, text, fonts }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, !text && styles.headingRow]}>
       <View style={styles.iconTile}>
         <Ionicons name={icon} size={23} color={palette.green} />
       </View>
       <View style={styles.rowCopy}>
-        <Text accessibilityRole="header" style={[styles.rowTitle, fonts.extraBold, urdu && styles.urduBody]}>
+        <Text accessibilityRole="header" style={[styles.rowTitle, fonts.extraBold]}>
           {title}
         </Text>
-        <Text style={[styles.body, fonts.regular, urdu && styles.urduBody]}>{text}</Text>
+        {text && <Text style={[styles.body, fonts.regular]}>{text}</Text>}
       </View>
     </View>
   );
 }
 
+function formatQuantity(source, field) {
+  const quantity = source[`${field}_quantity`];
+  if (quantity == null) return copy.notSpecified;
+
+  const kind = source[`${field}_quantity_kind`];
+  const maximum = source[`${field}_quantity_max`];
+  const unit = source[`${field}_unit`];
+  const basis = source[`${field}_basis`];
+  const amount = {
+    range: `${quantity}–${maximum}`,
+    minimum: `At least ${quantity}`,
+    maximum: `Up to ${quantity}`,
+  }[kind] ?? quantity;
+  return `${amount} ${unit}/${basis}`;
+}
+
+const rateAmount = String.raw`\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*(?:mL|L|g|kg)\s*/\s*ha\b`;
+const startOfRate = new RegExp(`^${rateAmount}`);
+const betweenRates = new RegExp(`([.;])\\s+(?=${rateAmount})`, 'g');
+
+function getMedicineRates(example) {
+  const options = example.medicine_quantity_options_en?.trim();
+  if (!options) return [{ amount: formatQuantity(example, 'medicine') }];
+
+  const rows = options.replace(betweenRates, '$1\n').split(/\r?\n/).filter((line) => line.trim()).map((line) => {
+    const text = line.trim();
+    const amount = text.match(startOfRate)?.[0];
+    return { amount, condition: amount ? text.slice(amount.length).trim() : text };
+  });
+  // Keep unfamiliar source text together so wrapping or splitting cannot detach a condition.
+  return rows.every(({ amount }) => amount) ? rows : [{ condition: options }];
+}
+
+function ProductDetails({ example, fonts }) {
+  const isTrial = example.source_type === 'research';
+
+  return (
+    <View style={styles.productDetails}>
+      {!!example.conditions_en && <Text style={[styles.detailText, fonts.regular]}>{example.conditions_en}</Text>}
+      {!!example.precautions_en && <Text style={[styles.detailText, fonts.regular]}>{example.precautions_en}</Text>}
+      {/^https:\/\//i.test(example.source_url) && (
+        <Text
+          accessibilityRole="link"
+          style={[styles.sourceLink, fonts.bold]}
+          onPress={() => Linking.openURL(example.source_url).catch(() => Alert.alert(copy.sourceUnavailable))}
+        >
+          {isTrial ? copy.openResearch : copy.openLabel}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function SupplyRow({ title, value, fonts }) {
+  return (
+    <View style={styles.supplyRow}>
+      <Text style={[styles.detailTitle, fonts.bold]}>{title}</Text>
+      <Text style={[styles.detailText, fonts.regular]}>{value}</Text>
+    </View>
+  );
+}
+
+function MedicineDetails({ example, fonts }) {
+  const [expanded, setExpanded] = useState(false);
+  const medicine = example.medicines;
+  const formulation = medicine.formulation_details || medicine.active_ingredient;
+  const rates = getMedicineRates(example);
+
+  return (
+    <View style={styles.medicineDetails}>
+      <View>
+        <Text style={[styles.medicineName, fonts.extraBold]}>{medicine.brand_name}</Text>
+        {!!formulation && <Text style={[styles.detailText, fonts.regular]}>{copy.activeIngredient}{formulation}</Text>}
+      </View>
+      <View style={styles.rateList}>
+        <Text accessibilityRole="header" style={[styles.detailTitle, fonts.bold]}>{copy.medicineQuantity}</Text>
+        <Text style={[styles.detailText, fonts.regular]}>{copy.exampleNote}</Text>
+        {rates.map(({ amount, condition }, index) => (
+          <View key={index} style={styles.rateRow}>
+            {!!amount && <Text style={[styles.rateAmount, fonts.bold]}>{amount}</Text>}
+            {!!condition && <Text style={[styles.detailText, fonts.regular]}>{condition}</Text>}
+          </View>
+        ))}
+      </View>
+      {example.water_quantity != null && (
+        <SupplyRow title={copy.waterQuantity} value={formatQuantity(example, 'water')} fonts={fonts} />
+      )}
+      {!!example.additional_ingredient_en && (
+        <SupplyRow title={copy.additionalIngredient} value={example.additional_ingredient_en} fonts={fonts} />
+      )}
+      {!!example.display_conditions_en && (
+        <Text style={[styles.detailText, fonts.regular]}>{example.display_conditions_en}</Text>
+      )}
+      <View style={styles.unitGuide}>
+        <Text accessibilityRole="header" style={[styles.detailTitle, fonts.bold]}>{copy.unitGuide}</Text>
+        {copy.units.map((line) => (
+          <Text key={line} style={[styles.detailText, fonts.regular]}>{line}</Text>
+        ))}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={expanded}
+        onPress={() => setExpanded((open) => !open)}
+        style={styles.detailsToggle}
+      >
+        <Text style={[styles.detailsLabel, fonts.bold]}>{copy.productDetails}</Text>
+        <Ionicons accessible={false} name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.green} />
+      </Pressable>
+      {expanded && <ProductDetails example={example} fonts={fonts} />}
+    </View>
+  );
+}
+
 export default function TreatmentScreen({ navigation, route }) {
-  const { diseaseName, status = 'diseased', severityLevel, severityPercent } = route.params || {};
+  const { diseaseName, status, severityLevel, severityPercent } = route.params || {};
   const healthy = status === 'healthy';
   const disease = typeof diseaseName === 'string' ? diseaseName.trim() : '';
   const reportedLevel = typeof severityLevel === 'string' ? severityLevel.trim() : '';
   const level = SEVERITY_LEVELS.find((item) => item.toLowerCase() === reportedLevel.toLowerCase());
   const percent = severityPercent == null || String(severityPercent).trim() === '' ? null : Number(severityPercent);
   const affected = Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent : null;
-  const hasDiagnosis = healthy || (status === 'diseased' && disease && affected > 0);
-  const diseaseKey = hasDiagnosis ? normalizeDiseaseName(healthy ? 'healthy' : disease) : '';
+  const normalizedDisease = normalizeDiseaseName(disease);
+  const localRule = status === 'diseased' && affected > 0 && level ? getSeverityRule(normalizedDisease, level) : null;
+  const diseaseKey = healthy ? 'healthy' : localRule ? normalizedDisease : '';
 
   const insets = useSafeAreaInsets();
-  const englishFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const fonts = useAppFonts();
   const [catalog, setCatalog] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     if (!diseaseKey) return;
     let active = true;
-    fetchTreatmentCatalog(diseaseKey, level).then((data) => {
-      if (active) setCatalog({ diseaseKey, level, data });
-    }).catch(() => {
-      // The bundled guide remains available offline.
-    });
+    fetchTreatmentCatalog(diseaseKey, level)
+      .catch(() => null)
+      .then((data) => {
+        if (active) setCatalog({ diseaseKey, level, data });
+      });
     return () => { active = false; };
   }, [diseaseKey, level]);
 
-  if (!language) return <View style={styles.screen} />;
-
-  const copy = translations[language];
-  const reportCopy = reportTranslations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
-  const localizedBody = urdu && styles.urduBody;
-
-  const matchingCatalog = catalog?.diseaseKey === diseaseKey && catalog?.level === level ? catalog.data : null;
+  const catalogMatches = catalog?.diseaseKey === diseaseKey && catalog?.level === level;
+  const matchingCatalog = catalogMatches ? catalog.data : null;
   const localCare = diseaseKey ? getDiseaseCare(diseaseKey) : null;
-  const localRule = diseaseKey && level ? getSeverityRule(diseaseKey, level) : null;
+  const catalogCare = matchingCatalog?.disease;
+  const catalogRule = matchingCatalog?.rule;
+  const today = guidanceText(catalogRule?.action_en ?? catalogCare?.general_action_en, localRule?.action) ||
+    localCare?.now || copy.treatmentFallback;
+  const about = healthy ? copy.healthyAbout : [
+    guidanceText(catalogCare?.cause_en, localCare?.cause),
+    guidanceText(catalogCare?.symptoms_en, localCare?.signs),
+  ].filter(Boolean).join(' ') || copy.aboutFallback;
+  const prevention = guidanceText(catalogCare?.prevention_en, localCare?.prevent) || copy.preventionFallback;
+  const followUp = guidanceText(catalogRule?.follow_up_en ?? catalogCare?.general_follow_up_en, localRule?.followUp) ||
+    localCare?.followUp || copy.checkAgainFallback;
+  const medicineExample = localRule && matchingCatalog?.example;
+  const medicineStatus = catalogMatches ? copy.medicineUnavailable : copy.loadingMedicine;
 
-  const treatment = guidanceText(language, matchingCatalog?.rule?.action, localRule?.action) ||
-    guidanceText(language, null, localCare?.now) || copy.treatmentFallback;
-  const prevention = guidanceText(language, matchingCatalog?.disease?.prevent, localCare?.prevent) || copy.preventionFallback;
-  const checkAgain = guidanceText(language, matchingCatalog?.rule?.followUp, localRule?.followUp) ||
-    guidanceText(language, null, localCare?.followUp) || copy.checkAgainFallback;
-
-  const affectedText = affected == null ? null : new Intl.NumberFormat(urdu ? 'ur-PK' : 'en', {
+  const affectedText = affected == null ? null : new Intl.NumberFormat('en', {
     style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 2,
   }).format(affected / 100);
-  const summaryName = healthy ? reportCopy.healthy : disease || reportCopy.uncertain;
-  const summaryDetail = healthy && !reportedLevel && affected == null ? reportCopy.noDisease : [
-    level ? reportCopy.levels[level] : reportedLevel || copy.noSeverity,
-    affectedText ? copy.affectedArea(affectedText) : copy.noAffectedArea,
-  ].join(copy.severitySeparator);
+  const summaryName = healthy ? reportCopy.healthy :
+    localRule ? catalogCare?.name_en || localCare?.name || disease : reportCopy.uncertain;
+  const summaryDetail = healthy ? reportCopy.noDisease :
+    localRule ? `${reportCopy.levels[level]} · ${copy.affectedArea(affectedText)}` : copy.noSeverity;
   const backToReport = () => navigation.goBack();
 
   return (
-    <View style={[styles.screen, urdu && styles.rtl]}>
+    <View style={styles.screen}>
       <StatusBar barStyle="dark-content" backgroundColor={palette.white} />
       <View style={[styles.header, { paddingTop: Math.max(40, insets.top + 12) }]}>
         <View style={[styles.column, styles.headerRow]}>
@@ -136,9 +222,9 @@ export default function TreatmentScreen({ navigation, route }) {
             onPress={backToReport}
             style={styles.back}
           >
-            <Ionicons name={urdu ? 'chevron-forward' : 'chevron-back'} size={25} color={palette.darkGreen} />
+            <Ionicons name="chevron-back" size={25} color={palette.darkGreen} />
           </Pressable>
-          <Text accessibilityRole="header" style={[styles.title, fonts.extraBold, localizedBody]}>{copy.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, fonts.extraBold]}>{copy.title}</Text>
         </View>
       </View>
 
@@ -150,21 +236,28 @@ export default function TreatmentScreen({ navigation, route }) {
       >
         <View style={styles.summary}>
           <View style={styles.summaryDot} />
-          <Text style={[styles.summaryText, fonts.regular, localizedBody]}>
+          <Text style={[styles.summaryText, fonts.regular]}>
             <Text style={[styles.summaryName, fonts.bold]}>{summaryName}</Text>
             {' · '}{summaryDetail}
           </Text>
         </View>
 
         <View style={[styles.card, styles.guidance]}>
-          <GuidanceRow icon="water-outline" title={copy.treatment} text={treatment} fonts={fonts} urdu={urdu} />
-          <GuidanceRow icon="shield-outline" title={copy.prevention} text={prevention} fonts={fonts} urdu={urdu} />
-          <GuidanceRow icon="calendar-outline" title={copy.checkAgain} text={checkAgain} fonts={fonts} urdu={urdu} />
-        </View>
-
-        <View style={[styles.card, styles.note]}>
-          <Ionicons name="information-circle-outline" size={20} color={palette.green} />
-          <Text style={[styles.noteText, fonts.regular, localizedBody]}>{copy.safety}</Text>
+          <GuidanceRow icon="leaf-outline" title={copy.today} text={today} fonts={fonts} />
+          <GuidanceRow icon="information-circle-outline" title={copy.about} text={about} fonts={fonts} />
+          {localRule && (
+            <View style={styles.medicineSection}>
+              <GuidanceRow
+                icon="water-outline"
+                title={copy.medicine}
+                text={medicineExample ? null : medicineStatus}
+                fonts={fonts}
+              />
+              {medicineExample && <MedicineDetails example={medicineExample} fonts={fonts} />}
+            </View>
+          )}
+          <GuidanceRow icon="shield-outline" title={copy.prevention} text={prevention} fonts={fonts} />
+          <GuidanceRow icon="calendar-outline" title={copy.followUp} text={followUp} fonts={fonts} />
         </View>
 
         <View style={styles.footer}>
@@ -172,7 +265,7 @@ export default function TreatmentScreen({ navigation, route }) {
             title={copy.backToReport}
             onPress={backToReport}
             style={styles.backButton}
-            textStyle={[styles.backButtonText, fonts.extraBold, localizedBody]}
+            textStyle={[styles.backButtonText, fonts.extraBold]}
           />
         </View>
       </ScrollView>
@@ -182,7 +275,6 @@ export default function TreatmentScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
-  rtl: { direction: 'rtl' },
   header: { paddingBottom: 10, backgroundColor: palette.white, borderBottomWidth: 1, borderBottomColor: palette.border },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12 },
@@ -206,6 +298,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: palette.white, borderWidth: 1, borderColor: palette.border, borderRadius: 20 },
   guidance: { padding: 17, gap: 20 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  headingRow: { alignItems: 'center' },
   iconTile: {
     width: 44, height: 44, borderRadius: 14, backgroundColor: palette.mint,
     alignItems: 'center', justifyContent: 'center',
@@ -213,10 +306,21 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1 },
   rowTitle: { color: palette.text, fontSize: 17, lineHeight: 22, fontWeight: '800', includeFontPadding: false },
   body: { color: palette.body, fontSize: 15.5, lineHeight: 22, marginTop: 3, includeFontPadding: false },
-  note: { minHeight: 70, flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 16 },
-  noteText: { flex: 1, color: palette.muted, fontSize: 14.5, lineHeight: 20, includeFontPadding: false },
+  medicineSection: { gap: 10 },
+  medicineDetails: { gap: 10 },
+  medicineName: { color: palette.darkGreen, fontSize: 18, lineHeight: 24, includeFontPadding: false },
+  detailTitle: { color: palette.text, fontSize: 15, lineHeight: 20, includeFontPadding: false },
+  detailText: { color: palette.muted, fontSize: 14, lineHeight: 20, includeFontPadding: false },
+  rateList: { gap: 6 },
+  rateRow: { backgroundColor: palette.mint, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, gap: 2 },
+  rateAmount: { color: palette.darkGreen, fontSize: 17, lineHeight: 22, includeFontPadding: false },
+  supplyRow: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 8, gap: 2 },
+  unitGuide: { backgroundColor: palette.background, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, gap: 2 },
+  detailsToggle: { minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  detailsLabel: { color: palette.green, fontSize: 15.5, flexShrink: 1 },
+  productDetails: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 10, gap: 5 },
+  sourceLink: { color: palette.green, fontSize: 15.5, marginTop: 5, textDecorationLine: 'underline' },
   footer: { marginTop: 'auto', paddingTop: 10 },
   backButton: { backgroundColor: palette.green, minHeight: 58, marginVertical: 0, borderRadius: 18, paddingVertical: 8 },
   backButtonText: { fontSize: 18, fontWeight: '800', lineHeight: 24, textAlign: 'center', includeFontPadding: false },
-  urduBody: { lineHeight: 33, letterSpacing: 0, textAlign: 'right', writingDirection: 'rtl' },
 });

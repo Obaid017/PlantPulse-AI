@@ -1,28 +1,47 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import AuthScreen, { AuthField, AuthPasswordField, authStyles, useAuthFonts } from '../components/AuthScreen';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import AuthScreen, { AuthField, AuthPasswordField, authStyles } from '../components/AuthScreen';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
+import { useAppFonts } from '../context/FontContext';
 import authCopy from '../locales/auth';
 import copy from '../locales/signIn';
 
+function signInError(error, copy) {
+  if (error?.code === 'invalid_credentials') return copy.invalidCredentials;
+  if (error?.code === 'email_not_confirmed') return copy.emailNotConfirmed;
+  if (error?.status === 429 || error?.code === 'over_request_rate_limit') return copy.rateLimit;
+  if (error?.name === 'AuthRetryableFetchError' || error instanceof TypeError) return copy.networkError;
+  return copy.tryAgain;
+}
+
 export default function SignInScreen({ navigation }) {
   const { signIn } = useAuth();
-  const fonts = useAuthFonts();
+  const fonts = useAppFonts();
   const passwordInput = useRef(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  function updateField(setValue, value) {
+    setValue(value);
+    setError(null);
+  }
 
   async function handleSignIn() {
     if (busy) return;
-    if (!email.trim() || !password) return Alert.alert(copy.missingDetails, copy.enterCredentials);
+    if (!email.trim() || !password) {
+      setError(copy.enterCredentials);
+      return;
+    }
+    setError(null);
     setBusy(true);
     try {
       await signIn(email.trim().toLowerCase(), password);
       // Navigation switches automatically when Supabase returns a session.
-    } catch (error) {
-      Alert.alert(copy.unableToSignIn, error.message || copy.tryAgain);
+    } catch (signInFailure) {
+      setError(signInError(signInFailure, copy));
     } finally {
       setBusy(false);
     }
@@ -33,16 +52,18 @@ export default function SignInScreen({ navigation }) {
       navigation={navigation}
       title={copy.welcome}
       fonts={fonts}
+      credentialsForm
       footerPrompt={copy.newToGroundnutGuard}
       footerLabel={authCopy.createAccount}
       onFooterPress={() => navigation.navigate('SignUp')}
     >
       <View style={styles.fields}>
         <AuthField
+          credentialsForm
           label={authCopy.email}
           placeholder={authCopy.emailPlaceholder}
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => updateField(setEmail, value)}
           keyboardType="email-address"
           autoComplete="email"
           fonts={fonts}
@@ -54,13 +75,18 @@ export default function SignInScreen({ navigation }) {
           placeholder={copy.passwordPlaceholder}
           inputRef={passwordInput}
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => updateField(setPassword, value)}
           autoComplete="current-password"
           fonts={fonts}
           returnKeyType="go"
           onSubmitEditing={handleSignIn}
         />
       </View>
+      {error && (
+        <Text accessibilityLiveRegion="polite" style={[authStyles.error, fonts.regular]}>
+          {error}
+        </Text>
+      )}
       <Pressable
         accessibilityRole="link"
         disabled={busy}

@@ -2,8 +2,9 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import MainHeader, { getFirstName } from '../components/MainHeader';
 import RecentScanCard from '../components/RecentScanCard';
+import { useAppFonts } from '../context/FontContext';
 import { useAuth } from '../context/AuthContext';
 import copy from '../locales/home';
 import { getScanHistory } from '../services/scanHistoryService';
@@ -14,7 +15,6 @@ const palette = {
   green: '#16803C',
   greenHighlight: '#1D8B44',
   mint: '#E6F4EA',
-  thumbnail: '#D3E9DA',
   text: '#1A2B20',
   muted: '#4A5C50',
   border: '#E3EAE4',
@@ -39,8 +39,8 @@ function SectionHeading({ title, action, actionLabel, onPress, fonts }) {
 export default function HomeScreen({ navigation }) {
   const { session } = useAuth();
   const userId = session?.user?.id;
+  const fonts = useAppFonts();
   const firstName = getFirstName(session?.user);
-  const fonts = useMainFonts();
   const [scanState, setScanState] = useState(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -67,10 +67,12 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <View style={styles.screen}>
-      <MainHeader firstName={firstName} fonts={fonts} navigation={navigation} />
+      <MainHeader firstName={firstName} navigation={navigation} />
 
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.column, styles.content]}>
-        <Text accessibilityRole="header" style={[styles.greeting, fonts.extraBold]}>{copy.greeting(firstName)}</Text>
+        <Text accessibilityRole="header" style={[styles.greeting, fonts.extraBold]}>
+          {copy.greeting}<Text style={fonts.extraBold}>{firstName}</Text>
+        </Text>
         <Text style={[styles.introduction, fonts.regular]}>{copy.introduction}</Text>
 
         <View style={styles.hero}>
@@ -127,25 +129,6 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.tip}>
           <Text style={[styles.tipTitle, fonts.extraBold]}>{copy.tip}</Text>
           <Text style={[styles.tipDescription, fonts.regular]}>{copy.tipDescription}</Text>
-        </View>
-
-        <SectionHeading
-          title={copy.learn}
-          action={copy.seeAll}
-          actionLabel={copy.seeAllGuides}
-          onPress={() => navigation.navigate('Learn')}
-          fonts={fonts}
-        />
-        <View style={[styles.card, styles.videoCard]}>
-          <View style={styles.thumbnail}>
-            <View style={styles.playCircle}>
-              <Ionicons name="play" size={16} color={palette.green} />
-            </View>
-          </View>
-          <View style={styles.cardCopy}>
-            <Text style={[styles.cardTitle, fonts.bold]}>{copy.videoTitle}</Text>
-            <Text style={[styles.videoDescription, fonts.regular]}>{copy.videoDescription}</Text>
-          </View>
         </View>
       </ScrollView>
     </View>
@@ -209,14 +192,4 @@ const styles = StyleSheet.create({
   tip: { marginTop: 16, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20, backgroundColor: palette.tip },
   tipTitle: { color: palette.tipTitle, fontSize: 14, fontWeight: '800', lineHeight: 20, includeFontPadding: false },
   tipDescription: { marginTop: 2, color: palette.tipText, fontSize: 15.5, lineHeight: 21, includeFontPadding: false },
-  videoCard: { padding: 9, gap: 14, flexDirection: 'row', alignItems: 'center' },
-  thumbnail: {
-    width: 112, maxWidth: '34%', height: 80, borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: palette.thumbnail,
-  },
-  playCircle: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: palette.white,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  videoDescription: { marginTop: 5, color: palette.muted, fontSize: 13.5, lineHeight: 18, includeFontPadding: false },
 });

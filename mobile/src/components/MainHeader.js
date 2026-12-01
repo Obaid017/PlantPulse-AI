@@ -1,36 +1,20 @@
 import React from 'react';
 import { Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Brand from './Brand';
+import { useAppFonts } from '../context/FontContext';
 import copy from '../locales/home';
-
-const fontAssets = {
-  JakartaRegular: require('@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf'),
-  JakartaBold: require('@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'),
-  JakartaExtraBold: require('@expo-google-fonts/plus-jakarta-sans/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf'),
-};
-
-const fontStyles = {
-  regular: { fontFamily: 'JakartaRegular' },
-  bold: { fontFamily: 'JakartaBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'JakartaExtraBold', fontWeight: 'normal' },
-};
-
-export function useMainFonts() {
-  const [fontsLoaded] = useFonts(fontAssets);
-  return fontsLoaded ? fontStyles : {};
-}
 
 export function getFirstName(user) {
   const fullName = user?.user_metadata?.full_name;
   return (typeof fullName === 'string' && fullName.trim().split(/\s+/)[0]) || copy.farmer;
 }
 
-export default function MainHeader({ firstName, fonts, navigation, compact = false }) {
+export default function MainHeader({ firstName, navigation, compact = false }) {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
+  const fonts = useAppFonts();
   const initial = Array.from(firstName)[0].toUpperCase();
 
   return (

@@ -1,14 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
-import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import MainHeader, { getFirstName } from '../components/MainHeader';
 import PhotoTips from '../components/PhotoTips';
 import { useAuth } from '../context/AuthContext';
 import { getDiseaseCare } from '../data/diseaseCare';
-import { languageKey } from '../locales/language';
-import translations from '../locales/learn';
+import { useAppFonts } from '../context/FontContext';
+import copy from '../locales/learn';
 
 const palette = {
   background: '#F4F8F5',
@@ -30,16 +28,6 @@ const guides = [
   { titleKey: 'lateBlight', spotColor: '#754322' },
 ];
 
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
-
 function LeafArt({ large = false, spotColor }) {
   return (
     <View pointerEvents="none" style={[styles.leaf, large && styles.largeLeaf]}>
@@ -57,39 +45,17 @@ function LeafArt({ large = false, spotColor }) {
 
 export default function LearnScreen({ navigation }) {
   const { session } = useAuth();
-  const englishFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const fonts = useAppFonts();
   const [showPhotoTips, setShowPhotoTips] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (language) navigation.setOptions({ tabBarLabel: translations[language].title });
-  }, [language, navigation]);
-
-  if (!language) return <View style={styles.screen} />;
-
-  const copy = translations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
-  const localizedLine = urdu && styles.urduLine;
-  const count = new Intl.NumberFormat(urdu ? 'ur-PK' : 'en').format(guides.length);
+  const count = guides.length;
 
   return (
-    <View style={[styles.screen, urdu && styles.rtl]}>
-      <MainHeader firstName={getFirstName(session?.user)} fonts={fonts} navigation={navigation} />
+    <View style={styles.screen}>
+      <MainHeader firstName={getFirstName(session?.user)} navigation={navigation} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={[styles.title, fonts.extraBold, urdu && styles.urduTitle]}>{copy.title}</Text>
-        <Text style={[styles.introduction, fonts.regular, localizedLine]}>{copy.description}</Text>
+        <Text accessibilityRole="header" style={[styles.title, fonts.extraBold]}>{copy.title}</Text>
+        <Text style={[styles.introduction, fonts.regular]}>{copy.description}</Text>
 
         <Pressable
           accessibilityRole="button"
@@ -106,22 +72,22 @@ export default function LearnScreen({ navigation }) {
             </View>
           </View>
           <View style={styles.videoCopy}>
-            <Text style={[styles.videoTitle, fonts.extraBold, localizedLine]}>{copy.videoTitle}</Text>
-            <Text style={[styles.caption, fonts.regular, localizedLine]}>{copy.videoPlaceholder}</Text>
+            <Text style={[styles.videoTitle, fonts.extraBold]}>{copy.videoTitle}</Text>
+            <Text style={[styles.caption, fonts.regular]}>{copy.videoPlaceholder}</Text>
           </View>
         </Pressable>
-        {showPhotoTips && <PhotoTips language={language} fonts={fonts} />}
+        {showPhotoTips && <PhotoTips fonts={fonts} />}
 
         <View style={styles.sectionHeading}>
-          <Text accessibilityRole="header" style={[styles.sectionTitle, fonts.extraBold, localizedLine]}>{copy.guides}</Text>
-          <Text style={[styles.guideCount, fonts.regular, localizedLine]}>{copy.guideCount(count)}</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, fonts.extraBold]}>{copy.guides}</Text>
+          <Text style={[styles.guideCount, fonts.regular]}>{copy.guideCount(count)}</Text>
         </View>
 
         <View style={styles.guideRows}>
           {guides.map(({ titleKey, careKey, spotColor }) => {
             const title = copy[titleKey];
             const signs = careKey ? getDiseaseCare(careKey)?.signs : null;
-            const subtitle = signs?.[language] || signs?.en || copy.comingSoon;
+            const subtitle = signs || copy.comingSoon;
 
             return (
               <Pressable
@@ -136,10 +102,10 @@ export default function LearnScreen({ navigation }) {
                   <LeafArt spotColor={spotColor} />
                 </View>
                 <View style={styles.guideCopy}>
-                  <Text style={[styles.guideTitle, fonts.extraBold, localizedLine]}>{title}</Text>
-                  <Text numberOfLines={2} style={[styles.caption, fonts.regular, localizedLine]}>{subtitle}</Text>
+                  <Text style={[styles.guideTitle, fonts.extraBold]}>{title}</Text>
+                  <Text style={[styles.caption, fonts.regular]}>{subtitle}</Text>
                 </View>
-                <Ionicons name={urdu ? 'chevron-back' : 'chevron-forward'} size={20} color={palette.muted} />
+                <Ionicons name="chevron-forward" size={20} color={palette.muted} />
               </Pressable>
             );
           })}
@@ -151,7 +117,6 @@ export default function LearnScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
-  rtl: { direction: 'rtl' },
   scroll: { flex: 1 },
   content: {
     width: '100%', maxWidth: 580, alignSelf: 'center', paddingHorizontal: 20,
@@ -192,6 +157,4 @@ const styles = StyleSheet.create({
   spotTop: { top: 6, left: 4 },
   spotMiddle: { top: 10, left: 9 },
   spotBottom: { top: 16, left: 5 },
-  urduTitle: { lineHeight: 45, letterSpacing: 0 },
-  urduLine: { lineHeight: 30 },
 });

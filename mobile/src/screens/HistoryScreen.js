@@ -1,18 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
 import HistoryScanCard from '../components/HistoryScanCard';
-import MainHeader, { getFirstName, useMainFonts } from '../components/MainHeader';
+import MainHeader, { getFirstName } from '../components/MainHeader';
 import { useAuth } from '../context/AuthContext';
 import { SEVERITY_LEVELS } from '../data/severityRules';
-import { languageKey } from '../locales/language';
-import translations from '../locales/history';
-import reportTranslations from '../locales/report';
+import { useAppFonts } from '../context/FontContext';
+import copy from '../locales/history';
+import reportCopy from '../locales/report';
 import { getHistoryPage } from '../services/scanHistoryService';
 
 const palette = {
@@ -28,27 +26,17 @@ const palette = {
 const filters = ['All', ...SEVERITY_LEVELS];
 const pageSize = 24;
 
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-  extraBold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
-
-function ListMessage({ icon, title, description, action, onPress, fonts, localizedLine }) {
+function ListMessage({ icon, title, description, action, onPress, fonts }) {
   return (
     <View style={[styles.column, styles.item]}>
       <View style={styles.message}>
         <View style={styles.messageIcon}>
           <Ionicons name={icon} size={24} color={palette.green} />
         </View>
-        <Text accessibilityRole="header" style={[styles.messageTitle, fonts.extraBold, localizedLine]}>{title}</Text>
-        {description && <Text style={[styles.messageDescription, fonts.regular, localizedLine]}>{description}</Text>}
+        <Text accessibilityRole="header" style={[styles.messageTitle, fonts.extraBold]}>{title}</Text>
+        {description && <Text style={[styles.messageDescription, fonts.regular]}>{description}</Text>}
         <Pressable accessibilityRole="button" onPress={onPress} style={styles.messageAction}>
-          <Text style={[styles.actionText, fonts.bold, localizedLine]}>{action}</Text>
+          <Text style={[styles.actionText, fonts.bold]}>{action}</Text>
         </Pressable>
       </View>
     </View>
@@ -58,26 +46,10 @@ function ListMessage({ icon, title, description, action, onPress, fonts, localiz
 export default function HistoryScreen({ navigation }) {
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const englishFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const fonts = useAppFonts();
   const [filter, setFilter] = useState('All');
   const [feed, setFeed] = useState(null);
   const request = useRef(null);
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((preference) => {
-      if (active) setLanguage(preference === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (language) navigation.setOptions({ tabBarLabel: translations[language].title });
-  }, [language, navigation]);
 
   const loadPage = useCallback(async (previous = null) => {
     if (!userId || (previous && request.current)) return;
@@ -124,13 +96,6 @@ export default function HistoryScreen({ navigation }) {
     return () => { request.current = null; };
   }, [loadPage]));
 
-  if (!language) return <View style={styles.screen} />;
-
-  const copy = translations[language];
-  const reportCopy = reportTranslations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : englishFonts;
-  const localizedLine = urdu && styles.urduLine;
   const firstName = getFirstName(session?.user);
   const currentFeed = feed?.userId === userId && feed?.filter === filter ? feed : null;
   const scans = currentFeed?.scans ?? [];
@@ -149,7 +114,6 @@ export default function HistoryScreen({ navigation }) {
       action={copy.retry}
       onPress={more ? () => loadPage(currentFeed) : refresh}
       fonts={fonts}
-      localizedLine={localizedLine}
     />
   );
 
@@ -158,8 +122,8 @@ export default function HistoryScreen({ navigation }) {
   );
 
   return (
-    <View style={[styles.screen, urdu && styles.rtl]}>
-      <MainHeader firstName={firstName} fonts={fonts} navigation={navigation} />
+    <View style={styles.screen}>
+      <MainHeader firstName={firstName} navigation={navigation} />
       <FlatList
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -172,16 +136,15 @@ export default function HistoryScreen({ navigation }) {
         ListHeaderComponent={(
           <View style={styles.column}>
             <View style={styles.heading}>
-              <Text accessibilityRole="header" style={[styles.title, fonts.extraBold, urdu && styles.urduTitle]}>
+              <Text accessibilityRole="header" style={[styles.title, fonts.extraBold]}>
                 {copy.title}
               </Text>
-              <Text style={[styles.description, fonts.regular, localizedLine]}>{copy.description}</Text>
+              <Text style={[styles.description, fonts.regular]}>{copy.description}</Text>
             </View>
             <ScrollView
               horizontal
               nestedScrollEnabled
               showsHorizontalScrollIndicator={false}
-              style={urdu && styles.rtl}
               contentContainerStyle={styles.filters}
             >
               {filters.map((value) => {
@@ -194,7 +157,7 @@ export default function HistoryScreen({ navigation }) {
                     onPress={() => setFilter(value)}
                     style={[styles.chip, selected && styles.selectedChip]}
                   >
-                    <Text style={[styles.chipText, fonts.bold, localizedLine, selected && styles.selectedText]}>
+                    <Text style={[styles.chipText, fonts.bold, selected && styles.selectedText]}>
                       {value === 'All' ? copy.all : reportCopy.levels[value]}
                     </Text>
                   </Pressable>
@@ -208,8 +171,6 @@ export default function HistoryScreen({ navigation }) {
           <View style={[styles.column, styles.item]}>
             <HistoryScanCard
               scan={item}
-              language={language}
-              fonts={fonts}
               imageRevision={currentFeed?.revision}
               onPress={() => navigation.getParent()?.navigate('SavedScanDetail', { scanId: item.id })}
             />
@@ -223,7 +184,6 @@ export default function HistoryScreen({ navigation }) {
             action={allSelected ? copy.checkLeaf : copy.showAll}
             onPress={allSelected ? () => navigation.navigate('Scan') : () => setFilter('All')}
             fonts={fonts}
-            localizedLine={localizedLine}
           />
         )}
         ListFooterComponent={currentFeed?.loading === 'more' ? loadingIndicator : currentFeed?.error === 'more' ? loadError(true) : null}
@@ -234,7 +194,6 @@ export default function HistoryScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
-  rtl: { direction: 'rtl' },
   scroll: { flex: 1 },
   content: { flexGrow: 1, paddingBottom: 20 },
   column: { width: '100%', maxWidth: 580, alignSelf: 'center' },
@@ -267,6 +226,4 @@ const styles = StyleSheet.create({
   messageDescription: { color: palette.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
   messageAction: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
   actionText: { color: palette.green, fontSize: 15, lineHeight: 22, fontWeight: '700', textAlign: 'center' },
-  urduTitle: { lineHeight: 45, letterSpacing: 0 },
-  urduLine: { lineHeight: 31 },
 });

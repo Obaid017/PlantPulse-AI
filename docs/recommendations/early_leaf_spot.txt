@@ -1,0 +1,237 @@
+GROUNDNUT GUARD — EARLY LEAF SPOT — RECOMMENDATIONS
+FORMAT: Simple farmer-facing Treatment & Prevention screen + internal medicine details
+VERSION: 2026-12-01 | DRAFT FOR CODEX / SUPABASE IMPORT
+
+DISEASE KEY: early_leaf_spot
+DISEASE NAME: Early Leaf Spot
+CAUSE: A fungus causes Early Leaf Spot. "Early" is the disease name; even a badly damaged leaf can have it.
+SYMPTOMS: Look for round brown spots, often with a yellow ring. They usually appear on lower leaves.
+PHOTO RESULT: Leaf affected: {percentage}% • {severity}
+
+DISPLAY AND SAFETY RULES (FOR CODEX / DATABASE, NOT A LARGE ON-SCREEN BANNER)
+- On the main Treatment screen use the numbered sections below, short sentences and clear numbers.
+- Do not show a prominent "Reference label — not verified for Pakistan" badge.
+- Show a small "Example quantity; check the product label for your area" line beside any unverified example quantities; place source region, regulatory status and original source link inside expandable Product Details.
+- The quantity below is NOT automatically a dose to use. Never give an unconditional spray instruction from these reference numbers. Only enable a live dose calculator after the exact product/formulation, crop/disease approval for the farmer's location, field conditions, spray history and harvest interval are confirmed.
+- If original research provides a trial rate but no locally applicable label, mark it as "research trial quantity" and do not turn it into a live spray calculator.
+- Do not derive a dose from the picture severity. Low/Mild/Moderate/Severe describe the photographed leaf, NOT the whole crop.
+- Never invent spray water, tank-mixing rates, timing, or label directions. If the source does not specify water, show "Not specified in the source".
+- Display the additional ingredient only if stated for that specific product and conditions.
+- If the image prediction is uncertain, damaged area = 0% with diseased prediction, or symptoms do not match, hide the medicine/spray quantity and request another photo and field check.
+- If multiple plants have spots, new patches appear, or widespread leaf drop occurs, ask for a field check even if the photograph says Low.
+- Keep medicines optional, not preselected. A featured example is NOT proven best for that photo severity.
+- Language fields: English below is the source-of-truth draft. Translate into farmer-friendly Urdu separately; retain exact medicine brands, chemical names, quantities and units.
+- Save source links, conditions, formulation, units, and approval status as structured metadata, not only text.
+- 1 hectare ≈ 2.471 acres. Convert only if necessary, using 1 acre = 0.404686 hectare.
+
+
+========== LOW ==========
+SEVERITY: Low
+SCREEN TITLE: Early Leaf Spot — Low
+PHOTO RESULT: Leaf affected: {percentage}% • Low
+SUMMARY: Check lower leaves on nearby plants today.
+
+1. WHAT TO DO TODAY
+Look at both sides of lower leaves on several plants. Look for round brown spots and yellow rings. Mark affected places.
+
+2. ABOUT THIS DISEASE
+A fungus causes Early Leaf Spot. "Early" is the disease name; even a badly damaged leaf can have it. Look for round brown spots, often with a yellow ring. They usually appear on lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Submarino Chlorothalonil 720
+Active ingredient / formulation: Chlorothalonil 720 g/L
+Fungicide group: M5
+Example medicine quantity: 1.1–1.8 L/ha
+Example spray water quantity: Not specified in the source
+Additional ingredient: None stated
+Conditions and important directions: Reference product range. The higher end applies in conditions favouring leaf spot. Repeat timing depends on the exact product instructions; the supplied label prohibits feeding peanut vines to livestock.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly and look again after rain or heavy dew.
+- Rotate crops where practical.
+- Manage infected crop remains and volunteer groundnut plants.
+- Ask a local adviser about resistant varieties and keep spray and field records.
+
+5. WHEN TO CHECK AGAIN
+Check the marked plants after rain or heavy dew. Ask for a field check if spots spread.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Check nearby plants
+
+
+========== MILD ==========
+SEVERITY: Mild
+SCREEN TITLE: Early Leaf Spot — Mild
+PHOTO RESULT: Leaf affected: {percentage}% • Mild
+SUMMARY: Check if fresh spots are appearing across the field.
+
+1. WHAT TO DO TODAY
+Check several areas. Record where spots appear, whether leaves are dropping, recent wet weather and any earlier spray.
+
+2. ABOUT THIS DISEASE
+A fungus causes Early Leaf Spot. "Early" is the disease name; even a badly damaged leaf can have it. Look for round brown spots, often with a yellow ring. They usually appear on lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Kencozeb Endure
+Active ingredient / formulation: Mancozeb 750 g/kg
+Fungicide group: M3
+Example medicine quantity: 1.7–2.2 kg/ha
+Example spray water quantity: Not specified in the source
+Additional ingredient: None stated
+Conditions and important directions: Reference product range. The source gives 10–14 days between sprays for the listed peanut use, with higher rate/shorter interval under favourable disease conditions and 14 days before harvest or grazing. Do not transfer these directions to another product.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly and look again after rain or heavy dew.
+- Rotate crops where practical.
+- Manage infected crop remains and volunteer groundnut plants.
+- Ask a local adviser about resistant varieties and keep spray and field records.
+
+5. WHEN TO CHECK AGAIN
+Recheck the same parts of the field. Seek help if new spots or leaf drop increase.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Record field symptoms
+
+
+========== MODERATE ==========
+SEVERITY: Moderate
+SCREEN TITLE: Early Leaf Spot — Moderate
+PHOTO RESULT: Leaf affected: {percentage}% • Moderate
+SUMMARY: Arrange a field check today.
+
+1. WHAT TO DO TODAY
+Check upper and lower leaves in several patches. Record leaf drop, green leaves left, recent weather, last spray and planned harvest.
+
+2. ABOUT THIS DISEASE
+A fungus causes Early Leaf Spot. "Early" is the disease name; even a badly damaged leaf can have it. Look for round brown spots, often with a yellow ring. They usually appear on lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Tebby 430
+Active ingredient / formulation: Tebuconazole 430 g/L
+Fungicide group: 3
+Example medicine quantity: 175, 290 or 440 mL/ha (conditional)
+Example spray water quantity: At least 100 L/ha for ground spray
+Additional ingredient: Agridex 1 L/ha for the cited ground-spray directions
+Conditions and important directions: Reference label conditions: 175 mL/ha for its low-field-disease case; 290 mL/ha if high field disease OR wet weather, but not both; 440 mL/ha if both are present. Specific regional directions also require 21 days before harvest or grazing. Never choose a rate from leaf-photo severity alone.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly and look again after rain or heavy dew.
+- Rotate crops where practical.
+- Manage infected crop remains and volunteer groundnut plants.
+- Ask a local adviser about resistant varieties and keep spray and field records.
+
+5. WHEN TO CHECK AGAIN
+Watch green leaves for new spots. Check previous spray group and date before considering another application.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review spray conditions
+
+
+========== SEVERE ==========
+SEVERITY: Severe
+SCREEN TITLE: Early Leaf Spot — Severe
+PHOTO RESULT: Leaf affected: {percentage}% • Severe
+SUMMARY: Check urgently for widespread leaf drop.
+
+1. WHAT TO DO TODAY
+Take photos of affected leaves and wider parts of the crop. Check remaining green leaves and the planned harvest date.
+
+2. ABOUT THIS DISEASE
+A fungus causes Early Leaf Spot. "Early" is the disease name; even a badly damaged leaf can have it. Look for round brown spots, often with a yellow ring. They usually appear on lower leaves.
+
+3. MEDICINE & SPRAY DETAILS
+Medicine name: Imtrade Cracker 250 EC
+Active ingredient / formulation: Propiconazole 250 g/L
+Fungicide group: 3
+Example medicine quantity: 400–600 mL/ha
+Example spray water quantity: Not specified in the source
+Additional ingredient: None stated
+Conditions and important directions: Reference label range for early/late leaf spot. The example specifies a 14-day repeat under disease-favouring conditions, a 14-day preharvest interval and no more than five sprays per season. It also limits consecutive uses before switching to another fungicide group.
+Main-screen quantity note: Example quantity only; check the product label for your area.
+Do not auto-select medicine or show a live spray calculator without verified applicable use.
+
+4. HOW TO PREVENT IT
+- Check lower leaves regularly and look again after rain or heavy dew.
+- Rotate crops where practical.
+- Manage infected crop remains and volunteer groundnut plants.
+- Ask a local adviser about resistant varieties and keep spray and field records.
+
+5. WHEN TO CHECK AGAIN
+Ask a field adviser whether healthy leaves can still be protected and check harvest timing.
+
+6. RELATED EDUCATIONAL VIDEO
+Show only a checked disease-specific video if available. Otherwise hide this section.
+
+MAIN BUTTON: Review harvest and treatment options
+
+
+========== SHARED FIELD QUESTIONS ==========
+Ask farmer simple Yes / No / Unsure questions:
+- Are similar spots visible on several plants?
+- Are fresh spots showing in new field areas?
+- Are many leaves falling from several plants?
+- Has the weather been wet or humid recently?
+- What was the last fungicide used, and when?
+- What is the crop stage and planned harvest date?
+
+========== MEDICINE DATA / INTERNAL DETAILS ==========
+Mancozeb, chlorothalonil, tebuconazole and propiconazole are listed as separate example formulations. Different brands or concentrations are NOT interchangeable at the same numeric rate.
+Keep product source country, research/label evidence type, full product formulation, conditions, restrictions and references below as structured database data. Do not remove country metadata just because the main card hides it.
+
+REFERENCES
+
+[1] NC State Extension. Peanut Leaf Spots.
+    https://content.ces.ncsu.edu/early-leaf-spot-of-peanut-1
+
+[2] Hagan et al. (2010). Managing Early Leaf Spot and Stem Rot with
+    Reduced Fungicide Inputs on Disease-resistant Peanut Cultivars.
+    Peanut Science, 37(2), 129–136.
+    https://peanutscience.com/article/id/1113/
+
+[3] São Paulo field trials. Rainfall and spraying time forecasting for
+    peanut leaf spots control. Bragantia.
+    https://www.scielo.br/j/brag/a/RqhWgpxwHrDW7Fs8RCCxhbP/?lang=pt
+
+[4] Northern Ghana field trials on managing early and late leaf spot.
+    Plant Pathology Journal, 6(3), 248–253 (2007).
+    https://crsps.net/wp-content/downloads/Peanut/Inventoried%208.20/7-2007-4-1169.pdf#page=1
+
+[5] Anco et al. (2020). Peanut Yield Loss in the Presence of Defoliation
+    Caused by Late or Early Leaf Spot. Plant Disease, 104, 1390–1399.
+    https://doi.org/10.1094/PDIS-11-19-2286-RE
+
+[6] ICRISAT. Groundnut Diseases, Early Leaf Spot and Late Leaf Spot.
+    https://oar.icrisat.org/7190/1/IB_GroundnutDiseases-2012.pdf
+
+[7] Australian Pesticides and Veterinary Medicines Authority (APVMA).
+    Submarino Chlorothalonil 720 Fungicide, peanut directions, p. 7.
+    https://elabels.apvma.gov.au/92692ELBL.pdf#page=7
+
+[8] APVMA. Kenso Agcare Kencozeb Endure Fungicide, peanut directions, p. 7.
+    https://elabels.apvma.gov.au/94441ELBL.pdf#page=7
+
+[9] APVMA. Tebby 430 Fungicide, peanut directions, p. 8.
+    https://elabels.apvma.gov.au/82030ELBL.pdf#page=8
+
+[10] APVMA. Imtrade Cracker 250 EC Fungicide, peanut directions, p. 9.
+     https://elabels.apvma.gov.au/63820ELBL.pdf#page=9
+
+[11] CropLife Australia. Fungicide Resistance Management Strategies,
+     peanut section.
+     https://www.croplife.org.au/resources/programs/resistance-management/fungicide-resistance-management-strategies/
+
+[12] U.S. Environmental Protection Agency. National Pesticide Applicator
+     Certification Core Manual, Second Edition.
+     https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017DIK.txt

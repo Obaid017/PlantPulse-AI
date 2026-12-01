@@ -2,22 +2,31 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../constants/colors';
+import { useAppFonts } from '../context/FontContext';
+import copy from '../locales/history';
+import reportCopy from '../locales/report';
 
-// Used on both Home and the full History screen.
 export default function RecentScanCard({ scan, onPress }) {
+  const fonts = useAppFonts();
   const healthy = scan.status === 'healthy';
-  const title = healthy ? 'Healthy leaf' : scan.disease_name;
-  const date = new Date(scan.created_at).toLocaleDateString('en-PK', {
+  const diseaseName = !healthy && scan.disease_name;
+  const title = diseaseName || (healthy ? reportCopy.healthy : reportCopy.uncertain);
+  const locale = 'en-PK';
+  const parsedDate = new Date(scan.created_at);
+  const date = scan.created_at && Number.isFinite(parsedDate.getTime()) ? parsedDate.toLocaleDateString(locale, {
     day: 'numeric', month: 'short', year: 'numeric',
-  });
-  const area = scan.severity_percent == null
-    ? '' : `${Number(scan.severity_percent).toFixed(1)}% of leaf affected`;
+  }) : copy.dateUnavailable;
+  const percent = scan.severity_percent == null ? NaN : Number(scan.severity_percent);
+  const area = Number.isFinite(percent)
+    ? copy.affected(new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(percent / 100))
+    : copy.areaUnavailable;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${date}. Open report`}
+      accessibilityLabel={`${title}, ${date}`}
+      accessibilityHint={copy.openReport}
       style={({ pressed }) => ({
         backgroundColor: colors.white,
         borderWidth: 1,
@@ -33,7 +42,7 @@ export default function RecentScanCard({ scan, onPress }) {
       <View style={{
         width: 49, height: 49, borderRadius: 15,
         backgroundColor: healthy ? colors.lightGreen : '#FFF0E9',
-        alignItems: 'center', justifyContent: 'center', marginRight: 12,
+        alignItems: 'center', justifyContent: 'center', marginEnd: 12,
       }}>
         <Ionicons
           name={healthy ? 'checkmark-circle-outline' : 'leaf-outline'}
@@ -41,14 +50,17 @@ export default function RecentScanCard({ scan, onPress }) {
         />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }} numberOfLines={2}>
+        <Text style={[
+          { color: colors.text, fontSize: 17, fontWeight: '800' },
+          fonts.extraBold,
+        ]} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>
+        <Text style={[{ color: colors.muted, fontSize: 13, marginTop: 4 }, fonts.regular]}>
           {date}
         </Text>
-        <Text style={{ color: healthy ? colors.green : colors.warning, fontSize: 13, marginTop: 5, fontWeight: '700' }}>
-          {healthy ? 'No disease found' : area || 'Affected leaf'}
+        <Text style={[{ color: healthy ? colors.green : colors.warning, fontSize: 13, marginTop: 5, fontWeight: '700' }, fonts.bold]}>
+          {healthy ? reportCopy.noDisease : area}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={colors.muted} />

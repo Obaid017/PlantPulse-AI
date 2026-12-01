@@ -18,6 +18,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../context/AuthContext';
+import { useAppFonts } from '../context/FontContext';
+import labels from '../locales/navigation';
 import { supabaseConfigured } from '../services/supabaseClient';
 import colors from '../constants/colors';
 
@@ -46,6 +48,7 @@ const Tabs = createBottomTabNavigator();
 
 function MainTabs() {
   const insets = useSafeAreaInsets();
+  const fonts = useAppFonts();
   const icons = {
     Home: 'home-outline',
     Scan: 'camera-outline',
@@ -57,9 +60,9 @@ function MainTabs() {
     tabBarLabelPosition: 'below-icon',
     tabBarActiveTintColor: '#16803C',
     tabBarInactiveTintColor: '#5C6D62',
-    tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
     tabBarIconStyle: { height: 32 },
     tabBarStyle: {
+      direction: 'ltr',
       height: 68 + insets.bottom,
       paddingTop: 7,
       paddingBottom: 8 + insets.bottom,
@@ -72,21 +75,14 @@ function MainTabs() {
     <Tabs.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.green,
-        tabBarInactiveTintColor: '#84938A',
-
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-        },
-
-        tabBarStyle: {
-          height: 65,
-          paddingTop: 7,
-          paddingBottom: 7,
-          backgroundColor: colors.white,
-        },
-
+        ...labeledTabOptions,
+        tabBarAccessibilityLabel: labels[route.name],
+        tabBarLabel: ({ color, focused }) => (
+          <Text style={[
+            { color, textAlign: 'center', fontSize: 12, paddingHorizontal: 2 },
+            focused ? fonts.bold : fonts.regular,
+          ]}>{labels[route.name]}</Text>
+        ),
         tabBarIcon: ({ color, size, focused }) => {
           const icon = <Ionicons name={icons[route.name]} size={size} color={color} />;
           return focused ? (
@@ -104,54 +100,18 @@ function MainTabs() {
         },
       })}
     >
-      <Tabs.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarShowLabel: false,
-          tabBarActiveTintColor: '#16803C',
-          tabBarInactiveTintColor: '#5C6D62',
-          tabBarStyle: {
-            height: 44 + insets.bottom,
-            paddingTop: 5,
-            backgroundColor: colors.white,
-            borderTopColor: '#E3EAE4',
-          },
-        }}
-      />
-
-      <Tabs.Screen
-        name="Scan"
-        component={ScanScreen}
-        options={{
-          ...labeledTabOptions,
-          tabBarLabel: 'Check Leaf',
-        }}
-      />
-
-      <Tabs.Screen
-        name="History"
-        component={HistoryScreen}
-        options={labeledTabOptions}
-      />
-
-      <Tabs.Screen
-        name="Learn"
-        component={LearnScreen}
-        options={labeledTabOptions}
-      />
-
-      <Tabs.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={labeledTabOptions}
-      />
+      <Tabs.Screen name="Home" component={HomeScreen} />
+      <Tabs.Screen name="Scan" component={ScanScreen} />
+      <Tabs.Screen name="History" component={HistoryScreen} />
+      <Tabs.Screen name="Learn" component={LearnScreen} />
+      <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
   );
 }
 
 export default function RootNavigator() {
   const { session, loading, recovery, returnToSignIn } = useAuth();
+  const fonts = useAppFonts();
 
   if (!supabaseConfigured) {
     return <SetupScreen />;
@@ -173,12 +133,12 @@ export default function RootNavigator() {
         />
 
         <Text
-          style={{
-            marginTop: 12,
-            color: colors.muted,
-          }}
+          style={[
+            { marginTop: 12, color: colors.muted },
+            fonts.regular,
+          ]}
         >
-          Opening PlantPulse AI...
+          {labels.opening}
         </Text>
       </View>
     );

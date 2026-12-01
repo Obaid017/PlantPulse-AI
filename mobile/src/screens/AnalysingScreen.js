@@ -3,13 +3,10 @@ import {
   AccessibilityInfo, Animated, Easing, Image, ScrollView, StatusBar, StyleSheet, Text, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMainFonts } from '../components/MainHeader';
 import PrimaryButton from '../components/PrimaryButton';
-import translations, { predictionErrorKeys } from '../locales/analysing';
-import { languageKey } from '../locales/language';
+import copy, { predictionErrorKeys } from '../locales/analysing';
+import { useAppFonts } from '../context/FontContext';
 
 const palette = {
   white: '#FFFFFF',
@@ -22,35 +19,15 @@ const palette = {
   error: '#A3231A',
 };
 
-const urduFontAssets = {
-  NastaliqRegular: require('@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'),
-  NastaliqBold: require('@expo-google-fonts/noto-nastaliq-urdu/700Bold/NotoNastaliqUrdu_700Bold.ttf'),
-};
-const urduFonts = {
-  regular: { fontFamily: 'NastaliqRegular', fontWeight: 'normal' },
-  bold: { fontFamily: 'NastaliqBold', fontWeight: 'normal' },
-};
 const beamHeight = 4;
 
 export default function AnalysingScreen({ photo, error = null, onCancel, onRetry }) {
   const insets = useSafeAreaInsets();
-  const mainFonts = useMainFonts();
-  const [urduFontsLoaded] = useFonts(urduFontAssets);
-  const [language, setLanguage] = useState(null);
+  const fonts = useAppFonts();
   const [reduceMotion, setReduceMotion] = useState(true);
   const [frameHeight, setFrameHeight] = useState(0);
   const progress = useRef(new Animated.Value(0)).current;
   const hasError = error !== null;
-
-  useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(languageKey).then((savedLanguage) => {
-      if (active) setLanguage(savedLanguage === 'ur' ? 'ur' : 'en');
-    }).catch(() => {
-      if (active) setLanguage('en');
-    });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -71,7 +48,7 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
     };
   }, []);
 
-  const animate = Boolean(language && frameHeight) && !reduceMotion && !hasError;
+  const animate = frameHeight > 0 && !reduceMotion && !hasError;
   useEffect(() => {
     if (!animate) return;
     progress.setValue(0);
@@ -86,11 +63,6 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
     return () => animation.stop();
   }, [animate, progress]);
 
-  if (!language) return <View style={styles.screen} />;
-
-  const copy = translations[language];
-  const urdu = language === 'ur';
-  const fonts = urdu ? (urduFontsLoaded ? urduFonts : {}) : mainFonts;
   const strongFont = fonts.extraBold || fonts.bold;
   const message = copy.errors[predictionErrorKeys.get(error)] || copy.errors.generic;
   const translateY = progress.interpolate({
@@ -104,7 +76,6 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
-        urdu && styles.rtl,
         { paddingTop: Math.max(56, insets.top + 16), paddingBottom: Math.max(28, insets.bottom + 12) },
       ]}
     >
@@ -133,12 +104,12 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
         <View pointerEvents="none" style={[styles.corner, styles.bottomRight]} />
       </View>
 
-      <Text accessibilityRole="header" style={[styles.title, strongFont, urdu && styles.urduTitle]}>
+      <Text accessibilityRole="header" style={[styles.title, strongFont]}>
         {hasError ? copy.errorTitle : copy.title}
       </Text>
       <Text
         accessibilityLiveRegion={hasError ? 'polite' : 'none'}
-        style={[styles.description, fonts.regular, urdu && styles.urduBody, hasError && styles.error]}
+        style={[styles.description, fonts.regular, hasError && styles.error]}
       >
         {hasError ? message : copy.description}
       </Text>
@@ -149,25 +120,25 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
             <View style={[styles.ring, styles.ready]}>
               <Ionicons name="checkmark" color={palette.white} size={17} />
             </View>
-            <Text style={[styles.stepText, fonts.bold, urdu && styles.urduBody]}>{copy.photoReady}</Text>
+            <Text style={[styles.stepText, fonts.bold]}>{copy.photoReady}</Text>
           </View>
           <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.analysing} style={styles.step}>
             <Animated.View style={[
               styles.ring, styles.activeRing, animate && { transform: [{ rotate }] },
             ]} />
-            <Text style={[styles.stepText, styles.activeText, strongFont, urdu && styles.urduBody]}>
+            <Text style={[styles.stepText, styles.activeText, strongFont]}>
               {copy.analysing}
             </Text>
           </View>
           <View style={styles.step}>
             <View style={styles.ring} />
-            <Text style={[styles.stepText, styles.waitingText, fonts.bold, urdu && styles.urduBody]}>
+            <Text style={[styles.stepText, styles.waitingText, fonts.bold]}>
               {copy.lookForDisease}
             </Text>
           </View>
           <View style={styles.step}>
             <View style={styles.ring} />
-            <Text style={[styles.stepText, styles.waitingText, fonts.bold, urdu && styles.urduBody]}>
+            <Text style={[styles.stepText, styles.waitingText, fonts.bold]}>
               {copy.measure}
             </Text>
           </View>
@@ -180,7 +151,7 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
             title={copy.retry}
             onPress={onRetry}
             style={[styles.button, styles.retry]}
-            textStyle={[styles.buttonText, fonts.bold, urdu && styles.urduBody]}
+            textStyle={[styles.buttonText, fonts.bold]}
           />
         )}
         <PrimaryButton
@@ -188,7 +159,7 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
           onPress={onCancel}
           secondary
           style={[styles.button, styles.cancel]}
-          textStyle={[styles.buttonText, styles.cancelText, fonts.bold, urdu && styles.urduBody]}
+          textStyle={[styles.buttonText, styles.cancelText, fonts.bold]}
         />
       </View>
     </ScrollView>
@@ -198,7 +169,6 @@ export default function AnalysingScreen({ photo, error = null, onCancel, onRetry
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.white },
   content: { flexGrow: 1, width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: 24 },
-  rtl: { direction: 'rtl' },
   frame: {
     width: '100%',
     aspectRatio: 1,
@@ -235,8 +205,6 @@ const styles = StyleSheet.create({
   activeText: { fontWeight: '800' },
   waitingText: { color: palette.muted },
   error: { color: palette.error },
-  urduTitle: { lineHeight: 52, letterSpacing: 0 },
-  urduBody: { lineHeight: 34 },
   footer: { marginTop: 'auto', paddingTop: 28, gap: 10 },
   button: { minHeight: 54, marginVertical: 0, paddingVertical: 8, borderRadius: 16 },
   retry: { backgroundColor: palette.green },

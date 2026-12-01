@@ -32,6 +32,6 @@ const styles = StyleSheet.create({
   logo: { width: 38, height: 38 },
   title: {
     flexShrink: 1, color: '#123B25', fontSize: 19, fontWeight: '800',
-    letterSpacing: -0.5, lineHeight: 24, includeFontPadding: false,
+    letterSpacing: -0.5, lineHeight: 24, includeFontPadding: false, writingDirection: 'ltr',
   },
 });

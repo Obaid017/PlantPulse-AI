@@ -4,6 +4,7 @@ node_modules/
 dist/
 web-build/
 *.log
+/mobile/android/
 
 # Environment files (never commit your keys)
 .env

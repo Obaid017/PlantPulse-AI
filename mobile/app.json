@@ -1,19 +1,33 @@
 {
   "expo": {
-    "name": "PlantPulse AI",
+    "name": "Groundnut Guard",
     "slug": "plantpulse-ai",
     "scheme": "plantpulse-ai",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F2F6EF",
+    "icon": "./assets/welcome-mark.png",
     "android": {
-      "package": "com.plantpulse.ai"
+      "package": "com.plantpulse.ai",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#173D2E"
+      }
     },
     "ios": {
       "supportsTablet": true
     },
     "plugins": [
+      [
+        "expo-dev-client",
+        {
+          "android": {
+            "launchMode": "most-recent"
+          }
+        }
+      ],
+      "expo-system-ui",
       [
         "expo-image-picker",
         {

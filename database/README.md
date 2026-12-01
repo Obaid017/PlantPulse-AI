@@ -1,11 +1,11 @@
 # PlantPulse AI — Supabase database and storage
 
-**Status: implemented for authentication, scan history, and treatment reference data.** The Community Hub has not been implemented. This document describes the repository as of 25 November 2026.
+**Status: implemented for authentication, scan history, and recommendation reference data.** The Community Hub has not been implemented.
 
 ## Services in use
 
 - **Supabase Auth** — email/password sign-up and sign-in; `full_name` is saved as user metadata.
-- **Supabase PostgreSQL** — `scan_history`, `diseases`, `severity_recommendations`, and `medicines`.
+- **Supabase PostgreSQL** — `scan_history`, `diseases`, `severity_recommendations`, `medicines`, and `medicine_use_references`.
 - **Supabase Storage** — a **private** bucket named `plant-scans` for original images, affected-region overlays, and heatmaps.
 - **Row Level Security** — scan records are scoped to the signed-in user. Disease and treatment reference data can be read by authenticated users.
 
@@ -16,6 +16,7 @@ Open **Supabase Dashboard → SQL Editor**. Open each file locally, copy its **S
 1. [`migrations/20261124_create_scan_history.sql`](migrations/20261124_create_scan_history.sql) — create the `scan_history` table with per-user SELECT/INSERT RLS policies.
 2. [`migrations/20261125_add_scan_image_paths.sql`](migrations/20261125_add_scan_image_paths.sql) — add `original_image_path`, `affected_overlay_path`, and `heatmap_path`. This uses `IF NOT EXISTS` and may be rerun safely.
 3. [`migrations/20261124_create_recommendation_catalog.sql`](migrations/20261124_create_recommendation_catalog.sql) — create `diseases`, `severity_recommendations`, `medicines` and seed 5 plant classes, 16 severity rules and 4 medicine **research** records.
+4. [`migrations/20261201_expand_recommendation_catalog.sql`](migrations/20261201_expand_recommendation_catalog.sql) — load English care from the four recommendation drafts and link the existing 16 disease/severity rules to source examples. Apply this after the recommendation catalog migration.
 
 The first migration creates named policies without an existence check: **do not rerun the first script if those policies already exist**. Do not delete and recreate your database simply to apply later changes. The image-path migration is safe for installations where the columns were added manually earlier.
 
@@ -25,10 +26,11 @@ The first migration creates named policies without an existence check: **do not 
 SELECT 'scan_history' AS table_name, COUNT(*) AS rows FROM public.scan_history
 UNION ALL SELECT 'diseases', COUNT(*) FROM public.diseases
 UNION ALL SELECT 'severity_recommendations', COUNT(*) FROM public.severity_recommendations
-UNION ALL SELECT 'medicines', COUNT(*) FROM public.medicines;
+UNION ALL SELECT 'medicines', COUNT(*) FROM public.medicines
+UNION ALL SELECT 'medicine_use_references', COUNT(*) FROM public.medicine_use_references;
 ```
 
-Expected initial reference counts: **5** diseases/classes, **16** severity rules and **4** medicine entries; the count for `scan_history` depends on actual user scans.
+After all four migrations, a fresh catalog has **5** diseases/classes, **16** severity rules, **12** medicine entries and **20** medicine use references. The count for `scan_history` depends on actual user scans.
 
 Check image fields:
 
