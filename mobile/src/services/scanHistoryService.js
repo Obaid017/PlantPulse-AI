@@ -8,8 +8,6 @@ function queryScanHistory(userId, columns) {
     .order('created_at', { ascending: false });
 }
 
-// Read ONLY saved reports belonging to the signed-in farmer.
-// This table is created by the SQL migration included in the update.
 export async function getScanHistory(userId, limit = 50) {
   if (!supabase || !userId) return [];
 
@@ -45,20 +43,4 @@ export async function getSavedScanCount(userId) {
 
   if (error) throw error;
   return count;
-}
-
-// Convert a saved scan to the shape already understood by ResultScreen.
-export function reportNavigationParams(scan) {
-  return {
-    result: {
-      status: scan.status,
-      report: {
-        disease_name: scan.disease_name,
-        confidence: Number(scan.confidence),
-        severity_percent: scan.severity_percent,
-        severity_level: scan.severity_level,
-      },
-    },
-    imageUri: null, // Images will be linked when scan storage is implemented.
-  };
 }

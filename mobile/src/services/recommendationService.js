@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient';
-import { getSeverityRule, normalizeDiseaseName, SEVERITY_LEVELS } from '../data/severityRules';
+import { getSeverityLevel, getSeverityRule, normalizeDiseaseName } from '../data/severityRules';
 
 // Older catalogs still provide care, and the screen has a bundled offline guide.
 export async function fetchTreatmentCatalog(diseaseName, severityLevel) {
@@ -9,7 +9,7 @@ export async function fetchTreatmentCatalog(diseaseName, severityLevel) {
   const healthy = diseaseCode === 'healthy';
   if (!healthy && !getSeverityRule(diseaseCode, severityLevel)) return null;
 
-  const level = SEVERITY_LEVELS.find((item) => item.toLowerCase() === String(severityLevel).toLowerCase());
+  const level = getSeverityLevel(severityLevel);
   const [diseaseResult, ruleResult] = await Promise.all([
     supabase.from('diseases').select().eq('code', diseaseCode).maybeSingle(),
     healthy ? null : supabase.from('severity_recommendations')

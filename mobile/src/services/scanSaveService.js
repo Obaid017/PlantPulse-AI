@@ -2,8 +2,6 @@
 import { File } from 'expo-file-system';
 import { decode } from 'base64-arraybuffer';
 
-// Use the same existing Supabase client as AuthContext.js.
-// Adjust this import path if your project stores it elsewhere.
 import { supabase } from './supabaseClient';
 
 const BUCKET = 'plant-scans';
@@ -181,7 +179,7 @@ export async function getSavedScanImageUrl(path) {
   }
 }
 
-export async function getSavedScanImages(scan) {
+async function getSavedScanImages(scan) {
   const [original, overlay, heatmap] = await Promise.all([
     getSavedScanImageUrl(scan.original_image_path),
     getSavedScanImageUrl(scan.affected_overlay_path),

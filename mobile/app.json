@@ -7,11 +7,11 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F2F6EF",
-    "icon": "./assets/welcome-mark.png",
+    "icon": "./src/assets/welcome-mark.png",
     "android": {
       "package": "com.plantpulse.ai",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./src/assets/adaptive-icon.png",
         "backgroundColor": "#173D2E"
       }
     },

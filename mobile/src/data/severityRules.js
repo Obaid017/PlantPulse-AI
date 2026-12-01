@@ -1,10 +1,9 @@
 // Early-action guidance, NOT pesticide treatment thresholds.
 // One photographed leaf's color-based severity is not field-level incidence.
 // Each of the 16 disease × severity combinations has a distinct action.
-export const RULES_VERSION = '2026-11-24.2';
 export const SEVERITY_LEVELS = ['Low', 'Mild', 'Moderate', 'Severe'];
 
-export const severityRules = {
+const severityRules = {
   'early leaf spot': {
     Low: {
       priority: 'watch', 
@@ -102,31 +101,12 @@ export function normalizeDiseaseName(value) {
   return key;
 }
 
-export function getSeverityRule(diseaseName, severityLevel) {
-  const disease = normalizeDiseaseName(diseaseName);
-  const level = SEVERITY_LEVELS.find(
-    item => item.toLowerCase() === String(severityLevel || '').toLowerCase()
-  );
-  return severityRules[disease]?.[level] || null;
+export function getSeverityLevel(value) {
+  const key = String(value || '').toLowerCase();
+  return SEVERITY_LEVELS.find((level) => level.toLowerCase() === key);
 }
 
-export function evaluateFieldRisk(field, diseaseName, severityLevel) {
-  const rule = getSeverityRule(diseaseName, severityLevel);
+export function getSeverityRule(diseaseName, severityLevel) {
   const disease = normalizeDiseaseName(diseaseName);
-  const many = field.spread === 'many';
-  const rain = field.wetWeather === 'yes';
-  const alreadySprayed = field.previousSpray === 'yes';
-
-  const needsPromptHelp =
-    many || rule?.priority === 'urgent' ||
-    (disease === 'rust' && rain);
-
-  return {
-    needsPromptHelp,
-    messages: [
-      ...(many ? ['Several plants have symptoms: request a whole-field assessment promptly.'] : []),
-      ...(rain ? ['Recent wet weather may favor fungal spread. Inspect nearby plants more often.'] : []),
-      ...(alreadySprayed ? ['You have already sprayed: check the product and date with an expert. Do not repeat or mix sprays without label instructions.'] : []),
-    ],
-  };
+  return severityRules[disease]?.[getSeverityLevel(severityLevel)] || null;
 }

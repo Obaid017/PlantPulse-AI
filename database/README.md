@@ -1,4 +1,4 @@
-# PlantPulse AI — Supabase database and storage
+# Groundnut Guard database and storage
 
 **Status: implemented for authentication, scan history, and recommendation reference data.** The Community Hub has not been implemented.
 
@@ -11,7 +11,7 @@
 
 ## SQL migrations, in execution order
 
-Open **Supabase Dashboard → SQL Editor**. Open each file locally, copy its **SQL contents**, paste into the editor and click **Run**. A file path alone is not SQL.
+For a fresh project, open **Supabase Dashboard → SQL Editor** and run the contents of each migration once in the order below. If the project already has the catalog, check which migrations are applied before running a script.
 
 1. [`migrations/20261124_create_scan_history.sql`](migrations/20261124_create_scan_history.sql) — create the `scan_history` table with per-user SELECT/INSERT RLS policies.
 2. [`migrations/20261125_add_scan_image_paths.sql`](migrations/20261125_add_scan_image_paths.sql) — add `original_image_path`, `affected_overlay_path`, and `heatmap_path`. This uses `IF NOT EXISTS` and may be rerun safely.
@@ -67,7 +67,7 @@ Accepted **healthy** and **diseased** predictions are stored; **uncertain** pred
 ## Not yet implemented
 
 - Community posts, comments and media sharing
-- Persisting field-question answers and versioned recommendation snapshots per scan
+- Persisting versioned recommendation snapshots per scan
 - Validated Pakistan-specific medicine label doses, spray intervals and crop-use approvals
 - Backend-side JWT validation and production authorization safeguards
 

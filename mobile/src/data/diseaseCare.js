@@ -1,11 +1,8 @@
-// Research-informed, non-prescriptive care information for groundnut farmers.
-// Versioned so advice can later be reviewed, localized and stored as a scan snapshot.
-// NEVER infer a spray dose from an image or from the percentage of one affected leaf.
-export const CARE_GUIDE_VERSION = '2026-11-24.v1';
+import { normalizeDiseaseName } from './severityRules';
 
 const leafSpotMedicine = 'A Pakistan-market example is FMC Soduku (chlorothalonil + tebuconazole). FMC Pakistan lists it for peanut leaf spot. This does not verify a dose or confirm separate early/late leaf-spot label claims. Before spraying, ask an authorized dealer or agriculture officer to check the current Pakistan groundnut label, timing, precautions and harvest waiting period.';
 
-export const diseaseCare = {
+const diseaseCare = {
   'early leaf spot': {
     name: 'Early Leaf Spot',
     cause: 'A leaf-spot fungus infects groundnut leaves. The fungus can survive in infected crop remains, while warm, wet weather helps new infections develop.',
@@ -83,23 +80,7 @@ export const diseaseCare = {
 };
 
 export function getDiseaseCare(diseaseName) {
-  const key = String(diseaseName || '')
-    .toLowerCase()
-    .replace(/[_-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (key === 'healthy leaf' || key === 'healthy') return diseaseCare.healthy;
-  if (key === 'alternaria' || key === 'alternaria leaf spot') return diseaseCare['alternaria leaf spot'];
-  if (key === 'early leaf spot') return diseaseCare['early leaf spot'];
-  if (key === 'late leaf spot') return diseaseCare['late leaf spot'];
-  if (key === 'rust') return diseaseCare.rust;
-  return null;
-}
-
-export function getAffectedLeafNote(level) {
-  const urgent = ['moderate', 'severe'].includes(String(level || '').toLowerCase());
-  return urgent
-    ? 'Much of this scanned leaf looks discolored. Inspect the whole field promptly; a leaf percentage alone does not decide spraying.'
-    : 'This percentage describes only the photographed leaf, not the whole field. Check nearby plants for new spots.';
+  const key = normalizeDiseaseName(diseaseName);
+  const code = key === 'healthy leaf' ? 'healthy' : key;
+  return Object.hasOwn(diseaseCare, code) ? diseaseCare[code] : null;
 }

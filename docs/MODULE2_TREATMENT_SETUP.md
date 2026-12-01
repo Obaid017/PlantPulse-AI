@@ -1,78 +1,44 @@
-# Module 2 — Groundnut Treatment, Early Action and Prevention
+# Groundnut Guard treatment and prevention
 
-**Status:** Core screen and research-informed rules implemented. Local pesticide label verification and field validation are still required.
+## How the screen works
 
-## How this module works
+1. **What to do** opens from a valid new leaf check or a saved report in History.
+2. For a diseased leaf, the app uses the disease and severity to look up today's actions, disease information, prevention and follow-up.
+3. **Medicine & Spray Details** shows source examples, including quantity, water and any additional ingredient when documented. Each conditional amount stays with its source conditions.
+4. **Product Details** expands the essential restrictions and opens the original source.
+5. Healthy results show care only. The app skips disease-specific recommendations for uncertain results, including diseased predictions with 0% affected area.
 
-1. A farmer checks a groundnut leaf with the mobile application.
-2. FastAPI returns a possible disease, confidence, affected-area estimate and images.
-3. **For accepted results**, the Report page offers **View Treatment & Recommendations** (or **View Care & Prevention** for a healthy leaf).
-4. The treatment screen opens separately and includes a small **English / اردو** selector.
-5. Treatment shows: **what to do today**, field questions, symptoms, why disease occurs, how it spreads, prevention, medicine reference entries, safety advice, and follow-up.
-6. Farmer's answers to three field questions can change the urgency and precautions shown during this session. They are **not yet saved** in scan history.
-7. Saved reports in History can open the treatment screen too.
+## Severity
 
-## Decision rules
+There are four supported diseases: Alternaria Leaf Spot, Early Leaf Spot, Late Leaf Spot and Rust. Each has a Low, Mild, Moderate and Severe recommendation. The backend reports its estimated affected area on the photographed leaf.
 
-The four trained disease classes are **Alternaria Leaf Spot**, **Early Leaf Spot**, **Late Leaf Spot** and **Rust**, plus Healthy Leaf.
-
-The app stores **16 action rules** = 4 diseases × 4 levels:
-
-- **Low:** 0% < leaf-area estimate ≤ 25%
-- **Mild:** 25% < estimate ≤ 50%
-- **Moderate:** 50% < estimate ≤ 75%
-- **Severe:** 75% < estimate ≤ 100%
-
-Healthy does not receive disease severity or fungicide advice. An uncertain/unsupported result should not show treatment. A diseased-class prediction with 0% detected affected area becomes **uncertain**; it must not be prescribed a chemical treatment.
-
-**Important:** These categories are project-defined descriptions of a single photo, **not approved fungicide dosage or spray decision thresholds**. Even a Low case can need prompt inspection if rust or field-wide spread is suspected.
-
-## Medicine information and limitations
-
-The catalog stores 4 Pakistan-market **research examples**, not automatically approved sprays:
-
-| Candidate product | Source/evidence boundary |
+| Level | Estimated affected area |
 | --- | --- |
-| FMC Soduku | Manufacturer mentions peanut leaf spot; current pack label and exact disease instructions must be verified |
-| Bayer Nativo | Groundnut leaf spot referenced in BARI Chakwal material; current Pakistan groundnut label not established here |
-| Jaffer Greenopas | General rust reference; **groundnut rust use NOT verified** |
-| UPL Evito | Alternaria/rust references on other crops; **NOT a verified groundnut option** |
+| Low | Above 0% through 25% |
+| Mild | Above 25% through 50% |
+| Moderate | Above 50% through 75% |
+| Severe | Above 75% through 100% |
 
-Medicines cannot be dosed according to estimated image severity. **Do not** offer application rates, repeat intervals or harvest waiting periods until confirmed on an approved current Pakistan groundnut-specific product label.
+The percentage applies to one photographed leaf. The example quantities come from their sources and have no verified local use. Ask a local crop adviser for current product directions.
 
-Reference sources are linked from the relevant records in `mobile/src/data/medicineCatalog.js` and the Supabase migration.
+## Where the data lives
 
-## Data sources
+| Source | Purpose |
+| --- | --- |
+| [Recommendation drafts](recommendations/) | Research and label notes for all four diseases |
+| [Supabase migrations](../database/README.md) | Bilingual catalog schema, 16 English care plans, medicine metadata and source records |
+| [Recommendation service](../mobile/src/services/recommendationService.js) | Reads `diseases`, `severity_recommendations` and the linked `medicine_use_references` row with its `medicines` record |
+| [Bundled care](../mobile/src/data/diseaseCare.js) and [severity rules](../mobile/src/data/severityRules.js) | English care text when the catalog is unavailable |
+| [Treatment screen](../mobile/src/screens/TreatmentScreen.js) | Shows the catalog and bundled care in the existing report flow |
 
-- Bundled explanations: `mobile/src/data/diseaseCare.js`
-- 16 action rules and field urgency: `mobile/src/data/severityRules.js`
-- Research product references: `mobile/src/data/medicineCatalog.js`
-- Database lookup with local fallback: `mobile/src/services/recommendationService.js`
-- Farmer screen: `mobile/src/screens/TreatmentScreen.js`
-- Supabase seed migration: `database/migrations/20261124_create_recommendation_catalog.sql`
-
-The three read-only Supabase tables are `diseases`, `severity_recommendations` and `medicines`. Run the actual contents of the migration in Supabase SQL Editor if the tables are not set up.
-
-## Community feature
-
-**Share to Community is not active yet.** It shows **Community Coming Soon** and does not upload, publish or share a photo. The Community tab is also a coming-soon screen. The older `CommunityDraftScreen` flow has been removed.
+The Treatment interface is in English. The project retains its existing English and Urdu support in the password-reset screen.
 
 ## Validation checklist
 
-- [ ] Check all four diseases at all four severity levels.
-- [ ] Test English and Urdu text in all sections on a real phone.
-- [ ] Verify Healthy Leaf receives prevention only.
-- [ ] Verify uncertain result and disease + 0% do not offer treatment.
-- [ ] Review older saved reports for zero-severity disease records.
-- [ ] Test weather, many affected plants, and previously sprayed questions.
-- [ ] Verify research-only medicine products are **not presented as approved groundnut spray instructions**.
-- [ ] Verify no Community post or image is uploaded.
+- Open accepted new and saved results for the 16 disease and severity combinations.
+- Confirm the rate conditions, water and additional ingredients match the source fields.
+- Expand **Product Details** and verify the original link opens.
+- Verify healthy reports show care and uncertain reports omit the treatment action.
+- Check that care remains available when Supabase is unreachable.
 
-## Future work
-
-- Validate crop-specific disease management in Pakistan with agricultural research/extension experts.
-- Confirm actual current pesticide registrations/labels before including spray rates or application schedules.
-- Save field answers, advice version and source review date with each scan.
-- Add a dependable groundnut-leaf validator before using treatment advice in the field.
-
-For installation and database details, refer to [`../README.md`](../README.md) and [`../database/README.md`](../database/README.md).
+See the [project README](../README.md) for local setup and the [database guide](../database/README.md) for schema and Storage configuration.

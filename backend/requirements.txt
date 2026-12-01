@@ -1,4 +1,4 @@
-# PlantPulse AI FastAPI service and local YOLO11m-Seg inference
+# Groundnut Guard FastAPI service and local YOLO11m-Seg inference
 # Developed with Python 3.10 on Windows. Install into backend/.venv.
 # Keep the trained backend/models/best.pt outside Git.
 fastapi>=0.115,<1.0

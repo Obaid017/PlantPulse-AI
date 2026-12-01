@@ -1,6 +1,5 @@
-# PlantPulse AI — Development Status & Roadmap
+# Groundnut Guard development status and roadmap
 
-**Updated:** 25 November 2026  
 **Goal:** A practical groundnut leaf disease detection and early-care application for farmers, starting with validated screening before adding a full Community Hub.
 
 The checked boxes below describe **features implemented in the repository**; they do not imply full scientific validation or production readiness.
@@ -8,8 +7,9 @@ The checked boxes below describe **features implemented in the repository**; the
 ## Completed implementation
 
 - [x] Multi-file React Native JavaScript application (Expo SDK 58)
-- [x] Farmer-oriented Home, Check Leaf, History, Profile and navigation
+- [x] Home, Check Leaf, History, Learn and Profile tabs
 - [x] Supabase Auth: sign-up, sign-in, session restoration and sign-out
+- [x] Android email password recovery using the existing custom deep link
 - [x] Camera/gallery picking and JPEG photo preparation (longest dimension limited to 1920 pixels)
 - [x] Local FastAPI `/health` and `POST /predict` endpoints
 - [x] YOLO11m-Seg integration with the five classes (four diseases plus healthy)
@@ -19,10 +19,9 @@ The checked boxes below describe **features implemented in the repository**; the
 - [x] Red candidate-disease overlay and concentration heatmap (not Grad-CAM)
 - [x] Supabase history with original photo/overlay/heatmap paths and private signed URLs
 - [x] Home recent-check preview and saved report detail screen
-- [x] Research-informed bilingual treatment page with 16 disease/severity action rules
-- [x] Basic field-condition questions: spread, wet weather and previous spray
-- [x] Medicine information records labeled by their evidence/verification status
-- [x] Community tab and Share action currently show a simple **Coming Soon** message
+- [x] English treatment screen with 16 Supabase disease and severity combinations and bundled care fallback
+- [x] Medicine source examples with conditions, quantities, restrictions and links
+- [x] **Share to Community** placeholder on accepted reports
 - [x] GitHub repository and .gitignore for local secrets and ML weights
 
 ## In progress / quality checks
@@ -39,7 +38,7 @@ The checked boxes below describe **features implemented in the repository**; the
 ## Planned work
 
 - [ ] Make a more robust leaf/non-leaf validation step and handle uncertainty distinctly from a confirmed invalid image.
-- [ ] Save farmer field-question answers and the recommendation version together with each historical report.
+- [ ] Consider saving the recommendation version with each historical report.
 - [ ] Implement Community Hub: posts, image sharing, replies, reporting, privacy and moderation.
 - [ ] Improve password reset, profile and accessibility settings.
 - [ ] Authenticate FastAPI requests as appropriate for production, add rate limits and protect image uploads.
@@ -52,7 +51,7 @@ The checked boxes below describe **features implemented in the repository**; the
 - A segmentation mask can be generated for an unrelated object.
 - Severity percentage describes candidate affected pixels of the **photographed region**, not whole-field infection.
 - Four severity categories are **project-defined**, not proven spray thresholds.
-- Current medication entries are research leads. The system does not have verified Pakistan-groundnut application doses.
+- The app shows label and research examples. Local groundnut application approval still needs verification.
 - The Community Hub is not implemented yet.
 
 See [`../README.md`](../README.md) for setup and [`MODULE2_TREATMENT_SETUP.md`](MODULE2_TREATMENT_SETUP.md) for recommendation-specific details.

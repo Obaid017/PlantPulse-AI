@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PrimaryButton from '../components/PrimaryButton';
 import { getDiseaseCare } from '../data/diseaseCare';
-import { getSeverityRule, normalizeDiseaseName, SEVERITY_LEVELS } from '../data/severityRules';
+import { getSeverityLevel, getSeverityRule, normalizeDiseaseName } from '../data/severityRules';
 import { useAppFonts } from '../context/FontContext';
 import reportCopy from '../locales/report';
 import copy from '../locales/treatment';
@@ -163,7 +163,7 @@ export default function TreatmentScreen({ navigation, route }) {
   const healthy = status === 'healthy';
   const disease = typeof diseaseName === 'string' ? diseaseName.trim() : '';
   const reportedLevel = typeof severityLevel === 'string' ? severityLevel.trim() : '';
-  const level = SEVERITY_LEVELS.find((item) => item.toLowerCase() === reportedLevel.toLowerCase());
+  const level = getSeverityLevel(reportedLevel);
   const percent = severityPercent == null || String(severityPercent).trim() === '' ? null : Number(severityPercent);
   const affected = Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent : null;
   const normalizedDisease = normalizeDiseaseName(disease);

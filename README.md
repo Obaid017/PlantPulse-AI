@@ -1,14 +1,15 @@
-# PlantPulse AI
+# Groundnut Guard
 
 **Groundnut Disease Detection, Severity Estimation and Early Crop Care**
 
 Final Year Project (FYP) | BS Software Engineering  
-**Project status:** Active development — updated **25 November 2026**  
+**Project status:** Active development
+
 **Repository:** https://github.com/Obaid017/PlantPulse-AI
 
-PlantPulse AI is a farmer-focused mobile application for **groundnut (peanut) leaf disease detection**. Farmers take or select a photo of a groundnut leaf, and the app uses a locally hosted FastAPI service and a trained YOLO11m-Seg model to provide a possible disease class, prediction confidence, an estimated affected-leaf percentage, and visualizations. Successful checks can be saved to Supabase and opened again later.
+Groundnut Guard is a farmer-focused mobile application for **groundnut (peanut) leaf disease detection**. Farmers take or select a photo of a groundnut leaf, and the app uses a locally hosted FastAPI service and a trained YOLO11m-Seg model to provide a possible disease class, prediction confidence, an estimated affected-leaf percentage, and visualizations. Successful checks can be saved to Supabase and opened again later.
 
-The main goal is **early identification and timely crop care**, helping farmers inspect their fields and take appropriate action before a disease spreads. PlantPulse AI is an **in-development decision-support tool**, not a confirmed field diagnosis or pesticide prescription.
+The project supports early disease screening and crop care. The **PlantPulse-AI** repository name and the existing Android package, Expo slug and recovery scheme are retained for compatibility.
 
 ## Current development status
 
@@ -17,6 +18,7 @@ The main goal is **early identification and timely crop care**, helping farmers 
 | Real Supabase email/password authentication | Implemented |
 | Password recovery through Supabase reset links | Implemented |
 | React Native mobile screens and navigation | Implemented |
+| App language | English screens. Password reset supports English and Urdu via an existing saved preference. |
 | Camera and gallery photo selection | Implemented |
 | Automatic photo resizing / JPEG preparation | Implemented; further device testing ongoing |
 | FastAPI `POST /predict` with YOLO11m-Seg | Implemented; runs locally on laptop |
@@ -26,8 +28,9 @@ The main goal is **early identification and timely crop care**, helping farmers 
 | Affected-area red overlay and concentration heatmap | Implemented |
 | Save real scans and images to Supabase | Implemented |
 | Recent checks, History and complete saved reports | Implemented |
-| Disease care and severity-specific advice in English | Implemented as a research-informed draft |
-| Medicine reference catalog | Implemented; Pakistan crop-label doses are **not verified** |
+| Disease care and severity-specific advice in English | 16 Supabase combinations with bundled care fallback |
+| Medicine reference catalog | Shows source examples and restrictions. Local label verification is pending. |
+| Learn | Dedicated bottom tab with disease guides and a video placeholder |
 | Community Hub posting and comments | **Not implemented — Coming Soon** |
 | Dedicated groundnut / non-leaf image validator | **Not implemented** |
 | Full model evaluation, field testing and deployment | In progress / planned |
@@ -93,33 +96,22 @@ When a result is uncertain, the app asks for another groundnut-leaf photo and do
 PlantPulse-AI/
 ├── mobile/
 │   ├── App.js
-│   ├── .env.example
-│   ├── package.json
+│   ├── app.json and .env.example
+│   ├── package.json and package-lock.json
 │   └── src/
+│       ├── assets/
 │       ├── components/
-│       ├── context/AuthContext.js
-│       ├── data/
-│       │   ├── diseaseCare.js
-│       │   ├── severityRules.js
-│       │   └── medicineCatalog.js
+│       ├── constants/
+│       ├── context/             # authentication and shared fonts
+│       ├── data/                # bundled care and severity lookup
+│       ├── locales/
 │       ├── navigation/RootNavigator.js
-│       ├── screens/
-│       │   ├── ScanScreen.js
-│       │   ├── DiagnosisResultScreen.js
-│       │   ├── SavedScanDetailScreen.js
-│       │   ├── HistoryScreen.js
-│       │   ├── TreatmentScreen.js
-│       │   └── CommunityScreen.js
-│       └── services/
-│           ├── imageProcessingService.js
-│           ├── predictionService.js
-│           ├── scanHistoryService.js
-│           ├── scanSaveService.js
-│           ├── recommendationService.js
-│           └── supabaseClient.js
+│       ├── screens/             # authentication, tabs, reports and treatment
+│       └── services/            # photos, prediction, recovery, history and catalog
 ├── backend/
 │   ├── main.py
 │   ├── requirements.txt
+│   ├── test_visualizations.py  # manual test client
 │   ├── routes/
 │   ├── services/
 │   │   ├── predictor.py
@@ -127,15 +119,17 @@ PlantPulse-AI/
 │   │   └── visualization.py
 │   └── models/best.pt          # local only; ignored by Git
 ├── database/
-│   └── migrations/
-│       ├── 20261124_create_scan_history.sql
-│       └── 20261124_create_recommendation_catalog.sql
+│   ├── README.md
+│   └── migrations/             # scan history, image paths and recommendation catalog
 ├── docs/
+│   ├── DEVELOPMENT_PLAN.md
+│   ├── MODULE2_TREATMENT_SETUP.md
+│   └── recommendations/        # four source drafts
 ├── .gitignore
 └── README.md
 ```
 
-The repository does **not** contain model weights, uploaded datasets, `.env` credentials, the Python virtual environment or installed `node_modules`.
+Git excludes model weights, datasets, local `.env` files, the Python virtual environment, installed `node_modules`, Expo caches and the generated `mobile/android/` directory. Expo resolves the launcher assets from `mobile/src/assets/`.
 
 ## Run locally on Windows
 
@@ -172,18 +166,7 @@ Use the IPv4 address under the **active Wi-Fi adapter**, not VMware, WSL or disc
 
 ### 3. Set up the database and storage
 
-In Supabase **SQL Editor**, paste and execute the actual SQL contents (not the filename) of:
-
-1. `database/migrations/20261124_create_scan_history.sql`
-2. `database/migrations/20261125_add_scan_image_paths.sql`
-3. `database/migrations/20261124_create_recommendation_catalog.sql`
-
-The second migration adds the three scan-image paths required by the existing mobile saving flow. It is safe to apply if those columns were already added manually. **Do not rerun the original scan-history script if its named policies already exist.**
-
-
-Create a **private** Supabase Storage bucket named `plant-scans`. Configure appropriate Storage policies for authenticated uploads, reads and cleanup scoped to each user's own folder. The mobile code stores objects under `<user-id>/<scan-id-folder>/...` and retrieves temporary signed URLs. The application has previously been configured manually in Supabase; a fresh project still needs those bucket policies.
-
-The recommendation migration seeds **5 plant classes**, **16 disease × severity rules**, and **4 medicine research records**. The mobile app also contains a bundled advice fallback.
+For a fresh Supabase project, follow the [database setup](database/README.md) for all four migrations and the private `plant-scans` bucket. Use the existing configuration when running against an already configured project. The app scopes saved images to the farmer's folder and opens them with temporary signed URLs.
 
 ### 4. Start the FastAPI backend
 
@@ -240,7 +223,7 @@ The app needs a **running laptop backend** for ML inference. Supabase services r
    npx.cmd expo run:android --device
    ```
 
-4. Open **PlantPulse AI** on the phone and load the project once before testing a cold launch. Keep Metro running while you test. On later sessions, run `npx.cmd expo start --dev-client` from `mobile`, then open the recent server in the development build or scan Metro’s QR code with the phone. Use the same Wi-Fi network for the QR code.
+4. Open **Groundnut Guard** on the phone and load the project once before testing a cold launch. An older development build may still use the former **PlantPulse AI** launcher name. Keep Metro running while you test. On later sessions, run `npx.cmd expo start --dev-client` from `mobile`, then open the recent server in the development build or scan Metro’s QR code with the phone. Use the same Wi-Fi network for the QR code.
 
 The installed development build registers the existing `plantpulse-ai` scheme. To check the link locally after the app loads, run this from PowerShell with the phone connected. The app should show **Reset link unavailable** because the command supplies no recovery code. [Expo custom link schemes](https://docs.expo.dev/linking/into-your-app/)
 
@@ -251,7 +234,7 @@ adb -d shell am start -W -a android.intent.action.VIEW -c android.intent.categor
 #### Test the recovery email on the phone
 
 1. Use the installed development build and an existing test account whose inbox you can open. If the project uses Supabase’s built-in mail service, use a project team member’s email address. The redirect allowlist already contains `plantpulse-ai://reset-password`. Keep the phone connected to Metro and the internet. [Supabase native mobile redirect guide](https://supabase.com/docs/guides/auth/native-mobile-deep-linking) · [Supabase email delivery limits](https://supabase.com/docs/guides/auth/auth-smtp)
-2. Start signed out in the development build. Choose **Sign In → Forgot password?**, enter the test account email, and tap **Send Reset Link**. Open the newest reset email on the same phone and tap its link. Approve opening **PlantPulse AI** if Android or the browser prompts you. Expect **Choose a new password**. To test delivery and deep linking without changing a password, stop here and tap **Cancel**.
+2. Start signed out in the development build. Choose **Sign In → Forgot password?**, enter the test account email, and tap **Send Reset Link**. Open the newest reset email on the same phone and tap its link. Approve opening the app if Android or the browser prompts you. Expect **Choose a new password**. To test delivery and deep linking only, stop here and tap **Cancel**.
 3. To test the full flow on an account approved for a password change, enter and confirm a new password with at least eight characters, a letter, and a number. Tap **Save new password**. After **Password updated**, return to Sign In, verify the new password works, and check that **History** still shows the account’s scans. Saving the form changes the account’s password.
 4. For a cold-launch check, request a fresh email, run `adb -d shell am force-stop com.plantpulse.ai`, then open the email on the same phone while Metro stays running. If Expo opens its development launcher, tap the recent Metro project and close the developer menu if it appears. The app then handles the pending callback. Use a fresh link for each attempt. The recovery request stores its PKCE verifier on that phone.
 
@@ -268,25 +251,18 @@ adb -d shell am start -W -a android.intent.action.VIEW -c android.intent.categor
 
 ## Treatment and prevention module
 
-The treatment page is **separate from the diagnosis result** and includes:
+**What to do** opens from accepted new and saved reports. It shows today's actions, disease symptoms and causes, prevention, and follow-up. The app reads the disease and severity match from Supabase, with bundled care available offline.
 
-- Cause and visible signs of the predicted disease
-- Immediate early-stage action, spread risk and prevention
-- Disease-specific advice for Low / Mild / Moderate / Severe
-- Three optional field questions: symptoms on many plants, rainy/humid weather, previous spraying
-- English-language recommendations
-- Pakistan-market medicine references and safety notes
-- Follow-up inspection advice
-
-The four medicine entries are **research leads**, not verified application instructions. The database has no validated Pakistan groundnut-label doses or spray intervals yet. Do not infer spray quantities from leaf severity, use products only if the current groundnut/disease label allows them, and confirm directions with qualified local agricultural guidance.
+For a supported disease, the medicine section displays source examples with their conditions, water quantity and additional ingredient when documented. Product Details keeps the source link and essential restrictions. Local approval is unverified, and the photographed leaf's severity never determines a spray rate. Healthy reports show care and prevention only. See the [treatment module guide](docs/MODULE2_TREATMENT_SETUP.md).
 
 ## Community Hub
 
-The Community tab and **Share to Community** currently show **Coming Soon**. No posts, comments, image sharing or public publication are implemented yet.
+The report's **Share to Community** action shows **Coming Soon**. The Community screen draft remains in the source for future work. The current bottom tabs are Home, Check Leaf, History, Learn and Profile.
 
 ## Testing checklist
 
 - [ ] Sign up, verify email (when enabled), sign in and restore session
+- [ ] Test recovery links on a physical Android development build, including English and an existing saved Urdu preference
 - [ ] Take a photo and choose one from the gallery
 - [ ] Automatically prepare a large photo without exceeding the upload limit
 - [ ] Run a real healthy groundnut sample
@@ -298,6 +274,7 @@ The Community tab and **Share to Community** currently show **Coming Soon**. No 
 - [ ] Verify accepted scans save in Supabase and open with images from History
 - [ ] Test all 16 disease/severity advice combinations in English
 - [ ] Verify Community shows Coming Soon and does not publish anything
+- [ ] Open each tab and verify the Learn guides and video placeholder
 - [ ] Test with different phones, camera resolutions and network conditions
 
 These are **manual test cases**, not claims that they have all passed.
@@ -307,7 +284,7 @@ These are **manual test cases**, not claims that they have all passed.
 1. **Non-leaf and wrong-crop rejection:** collect representative positive and negative images; evaluate false acceptance/rejection; improve the validator.
 2. **ML validation:** verify disease classification on independent images and compare lesion estimates against annotated regions.
 3. **Medicine verification:** confirm up-to-date Pakistan-registered groundnut labels, suitable diseases, dose, timing and safety restrictions before offering actual spray prescriptions.
-4. **Field follow-up:** store field-condition answers and versioned treatment advice with scan history.
+4. **Historical advice:** consider saving the recommendation version with scan history.
 5. **Community module:** implement posts, comments, photo uploads and suitable moderation/privacy controls.
 6. **Production readiness:** improve the backend dependency manifest, authentication/authorization between services, testing, Docker and deployment to a stable HTTPS endpoint.
 
@@ -327,4 +304,4 @@ Never commit `mobile/.env`, backend secrets, datasets or trained model weights. 
 
 ---
 
-**PlantPulse AI is a working FYP prototype under active development**, focused on helping farmers identify possible groundnut leaf diseases early and make better-informed care decisions. Its results and treatment information require further validation before field deployment.
+**Groundnut Guard is a working FYP prototype under active development.** Its prediction and treatment information need further validation before field deployment.

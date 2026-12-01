@@ -1,4 +1,4 @@
-"""PlantPulse AI FastAPI entry point.
+"""Groundnut Guard FastAPI entry point.
 
 Local development API; deploy behind authentication and HTTPS before
 exposing it publicly.
